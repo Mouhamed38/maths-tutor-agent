@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a class="retour" href="{{ url_for('fiches_liste', niveau=fiche.niveau) }}">← Fiches de {{ niveau_nom }}</a></p>
+<span class="chapter-tag">Chapitre {{ fiche.numero }}</span>
+<h1>{{ fiche.titre }}</h1>
+
+<div class="fiche">
+    {{ fiche.html|safe }}
+</div>
+
+<p class="stat-line">
+    <a href="{{ fiche.lien_cahier }}" target="_blank" rel="noopener">Voir ce chapitre dans le cahier (PDF{% if fiche.page_cahier %}, page {{ fiche.page_cahier }}{% endif %})</a>
+</p>
+
+{% if exercices %}
+<h2 class="chapter-section-title">Exercices MathALÉA liés</h2>
+<ul class="exo-list">
+    {% for e in exercices %}
+    <li><a href="{{ url_for('teacher_automatisme_essai', ref=e.ref) }}"><span class="capacite-code">{{ e.ref }}</span> {{ e.titre|latex_inline }}</a></li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+<nav class="fiche-navigation">
+    {% if precedente %}<a href="{{ url_for('fiche_detail', slug=precedente.slug) }}">← {{ precedente.titre }}</a>{% else %}<span></span>{% endif %}
+    {% if suivante %}<a href="{{ url_for('fiche_detail', slug=suivante.slug) }}">{{ suivante.titre }} →</a>{% endif %}
+</nav>
+
+<p class="credit">
+    Fiche issue du cahier d'automatismes de {{ niveau_nom }} de
+    <a href="https://coopmaths.fr/automatismes/" target="_blank" rel="noopener">Coopmaths</a>,
+    licence CC BY-SA 4.0 (<a href="{{ fiche.source }}" target="_blank" rel="noopener">source</a>),
+    convertie automatiquement pour l'écran.
+</p>
+{% endblock %}

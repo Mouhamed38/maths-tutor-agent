@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Fiches de cours</h1>
+<p class="stat-line">Les règles et des exemples résolus pour chaque automatisme, tirés des cahiers de Coopmaths.</p>
+
+<nav class="level-tabs">
+    {% for code, nom in niveaux.items() %}
+    <a href="{{ url_for('fiches_liste', niveau=code) }}" class="{{ 'active' if code == niveau else '' }}">{{ nom }}</a>
+    {% endfor %}
+</nav>
+
+{% if fiches %}
+<div class="chapter-grid">
+    {% for f in fiches %}
+    <a class="fiche-lien" href="{{ url_for('fiche_detail', slug=f.slug) }}">
+        <span class="capacite-code">{{ "%02d"|format(f.numero) }}</span>
+        <span>{{ f.titre }}</span>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<p>Aucune fiche pour l'instant. Elles se téléchargent avec <code>python -m src.mathalea</code>.</p>
+{% endif %}
+
+<p class="credit">Fiches issues des cahiers d'automatismes de
+    <a href="https://coopmaths.fr/automatismes/" target="_blank" rel="noopener">Coopmaths</a>,
+    licence CC BY-SA 4.0.</p>
+{% endblock %}

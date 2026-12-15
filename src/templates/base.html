@@ -16,7 +16,12 @@
             <a href="{{ url_for('cards_list') }}">Toutes les cartes</a>
             <a href="{{ url_for('add_card') }}">Ajouter une carte</a>
             <a href="{{ url_for('add_exercise') }}">Ajouter un exercice</a>
+            <a href="{{ url_for('fiches_liste') }}">Fiches de cours</a>
             <a href="{{ url_for('logout') }}">Changer d'élève</a>
+        {% elif session.is_teacher %}
+            <a href="{{ url_for('teacher_dashboard') }}">Suivi élèves</a>
+            <a href="{{ url_for('teacher_automatismes') }}">Automatismes</a>
+            <a href="{{ url_for('fiches_liste') }}">Fiches de cours</a>
         {% endif %}
     </nav>
     {% block content %}{% endblock %}

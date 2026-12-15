@@ -61,3 +61,6 @@ websockets==15.0.1
 Werkzeug==3.1.8
 xxhash==3.8.1
 zstandard==0.25.0
+nh3==0.3.8
+pypandoc_binary==1.17
+pypdf==7.4.0

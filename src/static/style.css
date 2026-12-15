@@ -40,8 +40,9 @@ h1 {
 
 nav {
   display: flex;
+  flex-wrap: wrap;  /* sur téléphone, les liens passent à la ligne au lieu de déborder */
   align-items: center;
-  gap: 20px;
+  gap: 8px 20px;
   padding-bottom: 16px;
   margin-bottom: 24px;
   border-bottom: 1px solid var(--line);
@@ -267,3 +268,52 @@ math-field {
 math-field:focus-within {
   border-color: var(--accent);
 }
+/* Automatismes (catalogue MathALÉA) */
+.level-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.level-tabs a {
+  padding: 6px 14px; border-radius: 20px; border: 1px solid var(--line);
+  color: var(--ink-soft); text-decoration: none; font-weight: 600; font-size: .9em;
+}
+.level-tabs a.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+details.capacite {
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 16px; margin-bottom: 10px;
+}
+details.capacite summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+details.capacite[open] summary { margin-bottom: 8px; }
+.capacite-code { font-family: "Space Grotesk", monospace; color: var(--accent); font-size: .85em; white-space: nowrap; }
+.capacite-libelle { flex: 1; }
+.exo-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.exo-list a { color: var(--ink); text-decoration: none; }
+.exo-list a:hover { color: var(--accent); }
+.credit { margin-top: 28px; font-size: .8em; color: var(--ink-soft); }
+.credit a { color: inherit; }
+
+/* Fiches de cours (cahiers d'automatismes de Coopmaths) */
+.fiche-lien {
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 18px; display: flex; gap: 12px; align-items: baseline;
+  color: var(--ink); text-decoration: none;
+}
+.fiche-lien:hover { border-color: var(--accent); }
+/* Une formule ou un tableau trop large défile dans la fiche, sans élargir la page */
+.fiche { position: relative; overflow-x: auto; }
+.fiche h2 { font-family: "Space Grotesk", sans-serif; font-size: 1.15em; margin: 28px 0 10px; }
+.fiche .cours, .fiche .exemple, .fiche .encadre {
+  border-radius: 12px; padding: 14px 16px; margin: 10px 0; overflow-x: auto;
+}
+.fiche .cours { background: var(--accent-soft); border: 1px solid var(--accent); }
+.fiche .exemple { background: var(--paper); border: 1px solid var(--line); }
+.fiche .encadre { background: var(--paper-alt); border: 1px dashed var(--line); }
+.fiche .etiquette {
+  display: block; font-size: .75em; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--accent); margin-bottom: 6px;
+}
+.fiche .exemple .etiquette { color: var(--ink-soft); }
+.fiche table { border-collapse: collapse; margin: 10px 0; max-width: 100%; display: block; overflow-x: auto; }
+.fiche td, .fiche th { border: 1px solid var(--line); padding: 6px 10px; text-align: center; }
+.fiche .figure-absente { color: var(--ink-soft); font-size: .9em; }
+.fiche a, .fiche-badge, .stat-line a { color: var(--accent); }
+.fiche-navigation { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; }
+.fiche-navigation a { color: var(--accent); text-decoration: none; font-size: .9em; }
+.retour { color: var(--accent); text-decoration: none; font-size: .9em; }

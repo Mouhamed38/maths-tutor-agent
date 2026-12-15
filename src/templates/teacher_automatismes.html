@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Automatismes <a href="{{ url_for('teacher_dashboard') }}">← Suivi élèves</a></h1>
+
+{% if moteur %}
+<p class="stat-line">
+    Exercices de MathALÉA, mis à jour automatiquement à chaque déploiement
+    (version du {{ moteur.publieLe[:10] }}). Chaque essai tire de nouvelles valeurs.
+</p>
+{% else %}
+<div class="alert-banner">Moteur MathALÉA pas encore installé : lancer <code>python -m src.mathalea</code>.</div>
+{% endif %}
+
+<nav class="level-tabs">
+    {% for n in niveaux %}
+    <a href="{{ url_for('teacher_automatismes', niveau=n) }}" class="{{ 'active' if n == niveau else '' }}">{{ n }}</a>
+    {% endfor %}
+</nav>
+
+<p class="stat-line">{{ total }} exercice(s) interactif(s) pour ce niveau.</p>
+
+{% for theme, capacites in groupes.items() %}
+<h2 class="chapter-section-title">{{ theme }}</h2>
+{% for (code, libelle), exercices in capacites.items() %}
+<details class="capacite">
+    <summary>
+        <span class="capacite-code">{{ code }}</span>
+        <span class="capacite-libelle">{{ libelle|latex_inline }}</span>
+        <span class="due-badge">{{ exercices|length }}</span>
+    </summary>
+    <ul class="exo-list">
+        {% set fiche = fiches.get(code) %}
+        {% if fiche %}
+        <li><a class="fiche-badge" href="{{ url_for('fiche_detail', slug=fiche.slug) }}">📄 Fiche de cours : {{ fiche.titre }}</a></li>
+        {% endif %}
+        {% for e in exercices %}
+        <li>
+            <a href="{{ url_for('teacher_automatisme_essai', ref=e.ref) }}">
+                <span class="capacite-code">{{ e.ref }}</span> {{ e.titre|latex_inline }}
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</details>
+{% endfor %}
+{% else %}
+<p>Aucun exercice pour ce niveau. Le catalogue se remplit avec <code>python -m src.mathalea</code>.</p>
+{% endfor %}
+
+{% if moteur %}
+<p class="credit">
+    Exercices : <a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>,
+    association Coopmaths, logiciel libre sous licence GNU AGPLv3
+    (<a href="{{ moteur.sources }}" target="_blank" rel="noopener">code source</a>).
+</p>
+{% endif %}
+{% endblock %}

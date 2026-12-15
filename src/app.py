@@ -1,5 +1,7 @@
 import hmac
+import mimetypes
 import os
+import re
 from datetime import datetime, timedelta
 from functools import wraps
 
@@ -9,13 +11,14 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from src.storage import save_photo, photo_url
-from flask import Flask, abort, render_template, request, redirect, url_for, session
+from flask import Flask, abort, render_template, request, redirect, send_from_directory, url_for, session
 from sqlalchemy import func
 from werkzeug.utils import secure_filename
 from langchain_mistralai import ChatMistralAI
 from langchain_core.messages import SystemMessage, HumanMessage
 
-from src.models import db, Student, Card, StudentCardState, ReviewLog, Exercise, ExerciseSubmission
+from src.models import db, Student, Card, StudentCardState, ReviewLog, Exercise, ExerciseSubmission, MathaleaExercise, FicheCours
+from src import mathalea
 from src.graph import report_app
 
 app = Flask(__name__)
@@ -392,6 +395,149 @@ def teacher_submission_detail(submission_id):
     return render_template("teacher_submission_detail.html",
                             submission=submission, exercise=exercise, student=student,
                             photo_link=photo_url(submission.photo_path))
+
+
+# --- Automatismes : exercices de MathALÉA (Coopmaths) -----------------------
+
+@app.template_filter("latex_inline")
+def latex_inline(texte):
+    """Les titres de MathALÉA notent les formules entre $…$ ; MathLive attend \\( … \\)."""
+    return re.sub(r"\$([^$]+)\$", r"\\(\1\\)", texte or "")
+
+
+NIVEAUX_MATHALEA = ["2e", "1e", "3e", "4e", "5e", "6e", "CAN"]
+
+
+def moteur_mathalea():
+    """Moteur MathALÉA installé par `python -m src.mathalea`, avec l'URL de ses fichiers."""
+    actif = mathalea.moteur_actif()
+    if actif is None:
+        return None
+    return {**actif,
+            "url": url_for("mathalea_fichier", dossier=actif["dossier"], fichier="moteur.js").rsplit("/", 1)[0],
+            "sources": f"{mathalea.DEPOT_SOURCES}/-/tree/{actif['commit']}" if actif.get("commit")
+                       else mathalea.DEPOT_SOURCES}
+
+
+# Types des fichiers du moteur, fixés ici : sous Windows, mimetypes lit le registre, qui
+# annonce parfois .js en text/plain ; le navigateur refuserait alors de charger le moteur.
+TYPES_MOTEUR = {
+    ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
+    ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+    ".woff": "font/woff", ".ttf": "font/ttf", ".png": "image/png", ".jpg": "image/jpeg",
+    ".webp": "image/webp", ".mp3": "audio/mpeg", ".wasm": "application/wasm",
+}
+
+
+@app.route("/mathalea/<dossier>/<path:fichier>")
+def mathalea_fichier(dossier, fichier):
+    """Fichiers du moteur. Leur chemin contient la version : ils ne changent jamais,
+    le navigateur peut les garder un an. Copie compressée (.gz) quand elle existe."""
+    actif = mathalea.moteur_actif()
+    if actif is None or dossier != actif["dossier"]:
+        abort(404)
+    racine = os.path.join(mathalea.DOSSIER_STATIQUE, dossier)
+    extension = os.path.splitext(fichier)[1].lower()
+    type_mime = TYPES_MOTEUR.get(extension) or mimetypes.guess_type(fichier)[0] or "application/octet-stream"
+    compresse = ("gzip" in request.headers.get("Accept-Encoding", "")
+                 and os.path.isfile(os.path.join(racine, fichier + ".gz")))
+    reponse = send_from_directory(racine, fichier + ".gz" if compresse else fichier,
+                                  mimetype=type_mime, max_age=31536000)
+    if compresse:
+        reponse.headers["Content-Encoding"] = "gzip"
+    reponse.headers["Vary"] = "Accept-Encoding"
+    reponse.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return reponse
+
+
+@app.route("/teacher/automatismes")
+@teacher_required
+def teacher_automatismes():
+    niveau = request.args.get("niveau", "2e")
+    if niveau not in NIVEAUX_MATHALEA:
+        niveau = "2e"
+    exercices = (MathaleaExercise.query
+                 .filter_by(niveau=niveau, actif=True, interactif=True)
+                 .order_by(MathaleaExercise.ref).all())
+    # theme > capacité > exercices, dans l'ordre des références
+    groupes = {}
+    for e in exercices:
+        capacites = groupes.setdefault(e.theme or "Autres", {})
+        capacites.setdefault((e.capacite_code, e.capacite), []).append(e)
+    return render_template("teacher_automatismes.html", niveau=niveau, niveaux=NIVEAUX_MATHALEA,
+                           groupes=groupes, total=len(exercices), moteur=moteur_mathalea(),
+                           fiches=fiches_par_capacite(niveau))
+
+
+@app.route("/teacher/automatismes/<ref>")
+@teacher_required
+def teacher_automatisme_essai(ref):
+    exercice = MathaleaExercise.query.get_or_404(ref)
+    moteur = moteur_mathalea()
+    if moteur is None:
+        abort(503, "Moteur MathALÉA non installé : lancer python -m src.mathalea.")
+    # ?graine=… rejoue exactement le même tirage (la graine s'affiche en bas de la page)
+    graine = request.args.get("graine", "")
+    if not re.fullmatch(r"[\w-]{1,40}", graine):
+        graine = ""
+    fiche = fiches_par_capacite(exercice.niveau).get(exercice.capacite_code)
+    return render_template("mathalea_exercice.html", exercice=exercice, moteur=moteur, graine=graine,
+                           fiche=fiche)
+
+
+# --- Fiches de cours (cahiers d'automatismes de Coopmaths) --------------------
+
+NIVEAUX_FICHES = {"2e": "Seconde", "1e": "Première"}
+
+
+def fiches_par_capacite(niveau):
+    """{code de capacité: fiche} pour un niveau (une capacité renvoie à une seule fiche)."""
+    correspondances = {}
+    for fiche in FicheCours.query.filter_by(niveau=niveau).order_by(FicheCours.numero).all():
+        for code in filter(None, (fiche.capacites or "").split(",")):
+            correspondances.setdefault(code, fiche)
+    return correspondances
+
+
+def connexion_requise(view):
+    """Élève connecté ou professeur."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("student_id") and not session.get("is_teacher"):
+            return redirect(url_for("home"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@app.route("/fiches")
+@connexion_requise
+def fiches_liste():
+    niveau = request.args.get("niveau", "2e")
+    if niveau not in NIVEAUX_FICHES:
+        niveau = "2e"
+    fiches = FicheCours.query.filter_by(niveau=niveau).order_by(FicheCours.numero).all()
+    return render_template("fiches.html", fiches=fiches, niveau=niveau, niveaux=NIVEAUX_FICHES)
+
+
+@app.route("/fiches/<slug>")
+@connexion_requise
+def fiche_detail(slug):
+    fiche = db.session.get(FicheCours, slug) or abort(404)
+    voisines = FicheCours.query.filter_by(niveau=fiche.niveau).order_by(FicheCours.numero).all()
+    rang = [f.slug for f in voisines].index(fiche.slug)
+    exercices = []
+    if session.get("is_teacher") and fiche.capacites:
+        codes = [c for c in fiche.capacites.split(",") if c]
+        exercices = (MathaleaExercise.query
+                     .filter(MathaleaExercise.capacite_code.in_(codes), MathaleaExercise.actif.is_(True),
+                             MathaleaExercise.interactif.is_(True))
+                     .order_by(MathaleaExercise.ref).all())
+    return render_template("fiche.html", fiche=fiche, niveau_nom=NIVEAUX_FICHES.get(fiche.niveau, ""),
+                           precedente=voisines[rang - 1] if rang > 0 else None,
+                           suivante=voisines[rang + 1] if rang + 1 < len(voisines) else None,
+                           exercices=exercices)
+
+
 @app.route("/cards")
 def cards_list():
     if "student_id" not in session:
