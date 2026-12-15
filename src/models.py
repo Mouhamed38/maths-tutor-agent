@@ -46,6 +46,7 @@ class ExerciseSubmission(db.Model):
     status = db.Column(db.String(20), default="pending")  # pending / a_revoir / petite_erreur / reussi
     grade = db.Column(db.Integer)  # note sur 20, seulement si petite_erreur ou reussi
     feedback_text = db.Column(db.Text)
+    annotation_path = db.Column(db.String(500))  # calque PNG transparent (annotations du prof) posé sur la photo
     submitted_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class MathaleaExercise(db.Model):

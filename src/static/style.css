@@ -317,3 +317,19 @@ details.capacite[open] summary { margin-bottom: 8px; }
 .fiche-navigation { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; }
 .fiche-navigation a { color: var(--accent); text-decoration: none; font-size: .9em; }
 .retour { color: var(--accent); text-decoration: none; font-size: .9em; }
+
+/* Copie annotée : la photo + un calque transparent posé par-dessus */
+.annot-wrap { position: relative; line-height: 0; border-radius: 10px; overflow: hidden; }
+.annot-wrap > img:first-child { width: 100%; height: auto; display: block; }
+.annot-wrap canvas, .annot-wrap .annot-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.annot-wrap canvas#draw { touch-action: none; cursor: crosshair; }
+.annot-wrap canvas#stamp { pointer-events: none; }
+
+.annot-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.annot-toolbar button {
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer;
+}
+.annot-toolbar button.active { border-color: var(--accent); background: var(--accent-soft); }

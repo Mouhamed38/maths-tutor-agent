@@ -1,3 +1,5 @@
+import base64
+import binascii
 import hmac
 import mimetypes
 import os
@@ -10,9 +12,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from src.storage import save_photo, photo_url
+from src.storage import save_photo, save_bytes, photo_url
 from flask import Flask, abort, render_template, request, redirect, send_from_directory, url_for, session
-from sqlalchemy import func
+from sqlalchemy import func, inspect, text
 from werkzeug.utils import secure_filename
 from langchain_mistralai import ChatMistralAI
 from langchain_core.messages import SystemMessage, HumanMessage
@@ -43,6 +45,8 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 Mo max par requête (photos)
+# Werkzeug limite chaque champ de formulaire à 500 Ko par défaut : trop peu pour le calque d'annotations.
+app.config["MAX_FORM_MEMORY_SIZE"] = 8 * 1024 * 1024
 
 TEACHER_PASSWORD = os.environ.get("TEACHER_PASSWORD")
 
@@ -50,8 +54,24 @@ db.init_app(app)
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
+def ensure_columns():
+    """db.create_all() ne modifie jamais une table existante : on ajoute à la main les colonnes
+    apparues après la première mise en ligne (valable pour SQLite et Postgres)."""
+    cols = {c["name"] for c in inspect(db.engine).get_columns("exercise_submission")}
+    if "annotation_path" not in cols:
+        try:
+            with db.engine.begin() as conn:
+                conn.execute(text("ALTER TABLE exercise_submission ADD COLUMN annotation_path VARCHAR(500)"))
+        except Exception:
+            # un autre processus l'a peut-être ajoutée entre-temps : on revérifie avant d'abandonner
+            cols = {c["name"] for c in inspect(db.engine).get_columns("exercise_submission")}
+            if "annotation_path" not in cols:
+                raise
+
+
 with app.app_context():
     db.create_all()
+    ensure_columns()
 
 
 
@@ -267,6 +287,41 @@ def review_cards():
     intervals = preview_intervals(due_state)
     return render_template("review_card.html", card=due_card, intervals=intervals)
 
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def save_annotation(submission, data_url):
+    """Enregistre le calque d'annotations envoyé par le navigateur (data URL PNG). Vide = rien à faire."""
+    prefix = "data:image/png;base64,"
+    if not data_url:
+        return
+    if not data_url.startswith(prefix):
+        abort(400, "Annotation invalide.")
+    try:
+        raw = base64.b64decode(data_url[len(prefix):], validate=True)
+    except (binascii.Error, ValueError):
+        abort(400, "Annotation invalide.")
+    if len(raw) > 4 * 1024 * 1024 or not raw.startswith(PNG_MAGIC):
+        abort(400, "Annotation invalide.")
+    filename = f"annot_{submission.id}_{int(datetime.utcnow().timestamp())}.png"
+    save_bytes(raw, filename, "image/png", app.config["UPLOAD_FOLDER"])
+    submission.annotation_path = filename
+
+
+def correction_view(student_id):
+    """Dernière copie corrigée de l'élève, avec les liens vers la photo et le calque d'annotations."""
+    sub = (ExerciseSubmission.query
+           .filter(ExerciseSubmission.student_id == student_id, ExerciseSubmission.status != "pending")
+           .order_by(ExerciseSubmission.submitted_at.desc()).first())
+    if sub is None:
+        return None
+    return {
+        "submission": sub,
+        "photo_link": photo_url(sub.photo_path),
+        "annotation_link": photo_url(sub.annotation_path) if sub.annotation_path else None,
+    }
+
+
 def teacher_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -389,6 +444,7 @@ def teacher_submission_detail(submission_id):
             submission.grade = int(request.form["grade"])
             submission.feedback_text = None
 
+        save_annotation(submission, request.form.get("annotation_data", ""))
         db.session.commit()
         return redirect(url_for("teacher_submissions"))
 
@@ -648,18 +704,17 @@ def review_exercises():
     sid = session["student_id"]
 
     next_exo = None
-    last_submission = None
     for exo in Exercise.query.filter_by(student_id=sid).all():
         sub = (ExerciseSubmission.query.filter_by(exercise_id=exo.id, student_id=sid)
                .order_by(ExerciseSubmission.submitted_at.desc()).first())
         if sub is None or sub.status in ("a_revoir", "petite_erreur"):
             next_exo = exo
-            last_submission = sub if sub and sub.status in ("a_revoir", "petite_erreur") else None
             break
 
+    corrected = correction_view(sid)
     if next_exo is None:
-        return render_template("exercises_done.html")
-    return render_template("exercise_page.html", exercise=next_exo, last_submission=last_submission)
+        return render_template("exercises_done.html", corrected=corrected)
+    return render_template("exercise_page.html", exercise=next_exo, corrected=corrected)
 
 @app.route("/exercises/<int:exercise_id>/submit", methods=["POST"])
 def submit_exercise(exercise_id):

@@ -1,3 +1,4 @@
+import io
 import os
 import boto3
 from botocore.client import Config
@@ -39,3 +40,17 @@ def photo_url(filename, expires=3600):
             ExpiresIn=expires,
         )
     return f"/static/uploads/{filename}"
+
+
+def save_bytes(data, filename, content_type, local_folder):
+    """Comme save_photo, mais pour des octets déjà en mémoire (ex. calque d'annotations PNG)."""
+    if r2_enabled():
+        _client().upload_fileobj(
+            io.BytesIO(data),
+            os.environ["R2_BUCKET_NAME"],
+            filename,
+            ExtraArgs={"ContentType": content_type},
+        )
+    else:
+        with open(os.path.join(local_folder, filename), "wb") as f:
+            f.write(data)

@@ -1,0 +1,17 @@
+{# Dernière copie corrigée : photo de l'élève + annotations du prof posées par-dessus. #}
+{% if corrected %}
+{% set sub = corrected.submission %}
+<div class="answer" style="margin: 16px 0;">
+    <strong>Correction de ton prof :</strong>
+    {% if sub.grade is not none %}<p>Note : {{ sub.grade }}/20</p>{% endif %}
+    <div class="annot-wrap" style="margin:12px 0;">
+        <img src="{{ corrected.photo_link }}" alt="Ta copie">
+        {% if corrected.annotation_link %}
+        <img class="annot-overlay" src="{{ corrected.annotation_link }}" alt="Annotations de ton prof">
+        {% endif %}
+    </div>
+    {% if sub.feedback_text %}
+    <p style="margin-top:8px; white-space: pre-line;">{{ sub.feedback_text }}</p>
+    {% endif %}
+</div>
+{% endif %}
