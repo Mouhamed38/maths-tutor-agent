@@ -1,5 +1,5 @@
 import { E, choix, nombre, but, tri, paires, r } from "../dsl.js";
-const pop = { ab: 15, a: 45, b: 10, r: 30, nomA: "femmes", nomB: "cadres" };
+const pop = { ab: 15, a: 45, b: 10, r: 30, nomA: "femmes", nomB: "cadres", A: "F", B: "C" };
 export const etapes = [
   { titre: "Changer d'univers", ...E("100 salariés, un point par personne. Bleu : femme. Cerclé d'orange : cadre. Touche les boutons pour n'éclairer qu'**une partie** des gens.", ["population", pop]) },
   E("$P(A \\cap B)$ : la personne est femme **et** cadre, parmi **tout le monde**.", ["population", { ...pop, lecture: () => "100 points au total" }], nombre("Calcule $P(F \\cap C)$.", .15, "15 femmes cadres sur 100 salariés : $0,15$.", { i: "Compte les points bleus cerclés d'orange, et divise par 100." })),
@@ -12,6 +12,6 @@ export const etapes = [
   E("Les branches issues d'un même point font toujours 1.", ["arbre", { init: { a: 50, b: 50, c: 50 } }], but("Règle l'arbre pour que $P(A \\cap \\bar B) = 0,06$, avec $P(A) = 0,6$.", (s) => s.a === 60 && s.b === 90, { a: 60, b: 90, ch: "AB̄" }, "$0,6 \\times P_A(\\bar B) = 0,06$, donc $P_A(\\bar B) = 0,1$ et $P_A(B) = 0,9$.")),
   E("Plusieurs chemins mènent à $B$ ? On **additionne** leurs probabilités.", ["arbre", { init: { a: 40, b: 80, c: 30 }, fixe: true }], nombre("Avec cet arbre, calcule $P(B)$.", .5, "$0,4 \\times 0,8 + 0,6 \\times 0,3 = 0,32 + 0,18 = 0,5$.", { i: "Il y a deux chemins : par $A$ et par $\\bar A$." })),
 ];
-export const defi = [E("**Défi.** Une maladie touche 1 personne sur 100. Un test la détecte à coup sûr, mais il se trompe aussi sur 9 personnes saines pour 99.", ["population", { ab: 1, a: 0, b: 9, r: 90, nomA: "malades", nomB: "positifs" }], choix("Ton test est positif. Quelle est la probabilité que tu sois malade ?", ["10 %", "100 %", "91 %", "1 %"], 0, "Éclaire les positifs : ils sont 10, dont **un seul** malade. $P_{\\text{positif}}(\\text{malade}) = \\dfrac{1}{10}$. Contre-intuitif, et très important en médecine !", { 1: "Le test détecte tous les malades, mais tous les positifs ne sont pas malades." }))];
+export const defi = [E("**Défi.** Une maladie touche 1 personne sur 100. Un test la détecte à coup sûr, mais il se trompe aussi sur 9 personnes saines pour 99.", ["population", { ab: 1, a: 0, b: 9, r: 90, nomA: "malades", nomB: "positifs", A: "M", B: "T" }], choix("Ton test est positif. Quelle est la probabilité que tu sois malade ?", ["10 %", "100 %", "91 %", "1 %"], 0, "Éclaire les positifs : ils sont 10, dont **un seul** malade. $P_T(M) = \\dfrac{1}{10}$. Contre-intuitif, et très important en médecine !", { 1: "Le test détecte tous les malades, mais tous les positifs ne sont pas malades." }))];
 export const retenir = [r`$P_A(B) = \dfrac{P(A \cap B)}{P(A)}$`, "Arbre : on multiplie le long d'un chemin, on additionne les chemins.", r`En général, $P_A(B) \neq P_B(A)$`];
 export const labo = ["arbre", {}];

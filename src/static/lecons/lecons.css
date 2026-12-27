@@ -35,7 +35,7 @@
 .fig-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; justify-content: center; }
 .fig-boutons button, .l-carte, .l-choix button, .l-paires button { font: inherit; color: var(--ink); background: var(--paper-alt); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
 .fig-boutons button { font-size: .9em; } .fig-boutons [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.signes { margin: 0 auto; border-collapse: collapse; } .signes td, .signes th { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 10px; }
+.signes td { min-width: 34px; text-align: center; } .signes { margin: 0 auto; border-collapse: collapse; } .signes td, .signes th { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 10px; }
 .l-enonce { font-weight: 600; font-size: 1.08em; margin: 16px 0 10px; }
 .l-consigne { color: var(--ink-soft); font-size: .9em; margin: 6px 0; }
 .l-choix { display: grid; gap: 8px; } .l-choix button { text-align: left; padding: 13px 16px; }
@@ -47,6 +47,7 @@ button[aria-pressed="true"]:is(.l-carte, .l-choix *, .l-paires *) { border-color
 .l-bacs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
 .l-bac { border: 1.5px dashed var(--ink-soft); border-radius: 14px; padding: 10px; min-height: 110px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; } .l-bac strong { font-size: .92em; }
 .l-paires { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .l-colonne { display: grid; gap: 8px; align-content: start; } .l-paires button { min-height: 54px; }
+.l-carte-etape .katex { pointer-events: none; } /* les étais invisibles de KaTeX recouvraient les boutons voisins */
 .l-fil { text-align: center; } .l-eq { font-size: 1.2em; margin: 6px 0; } .l-eq.fin { color: var(--good); font-weight: 700; } .l-op { color: var(--ink-soft); font-size: .9em; }
 .l-pied { position: fixed; inset: auto 0 0; background: var(--paper); border-top: 1px solid var(--line); padding: 12px max(16px, calc(50vw - 304px)) 16px; z-index: 5; max-height: 55vh; overflow-y: auto; }
 .l-pied:empty { display: none; }

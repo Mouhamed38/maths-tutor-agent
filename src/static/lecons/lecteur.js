@@ -1,5 +1,5 @@
 // Lecteur de leçons : un écran à la fois, on manipule, on répond, on comprend tout de suite pourquoi.
-import { rendu, fr } from "./base.js";
+import { rendu, fr, pgcd } from "./base.js";
 import { creer } from "./figures.js";
 
 export const h = (type, attrs = {}, ...enfants) => {
@@ -16,6 +16,8 @@ export function lireNombre(t) {
   const m = t.match(/^([+-]?\d*\.?\d+)(?:\/([+-]?\d*\.?\d+))?$/);
   return m ? +m[1] / (m[2] === undefined ? 1 : +m[2]) : NaN;
 }
+/** PGCD du haut et du bas d'une fraction écrite a/b (0 si ce n'est pas une fraction d'entiers) */
+const lireFraction = (t) => { const m = t.replace(/\s/g, "").match(/^[+-]?(\d+)\/(\d+)$/); return m ? pgcd(+m[1], +m[2]) : 0; };
 const melange = (n, graine) => { // mélange stable : le même écran garde le même ordre
   const a = [...Array(n).keys()]; let s = graine * 7919 + 17;
   for (let i = n - 1; i > 0; i--) { s = (s * 1103515245 + 12345) % 2147483648; const j = Math.floor(s / 65536) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
@@ -48,7 +50,9 @@ const QUESTIONS = {
       verifier() {
         const v = lireNombre(champ.value);
         if (Number.isNaN(v)) return { illisible: true, retour: "Écris un nombre, par exemple 12, 3,5 ou 3/4." };
-        const juste = Math.abs(v - q.r) <= (q.tol ?? 1e-6); champ.className = juste ? "juste" : "faux";
+        const juste = Math.abs(v - q.r) <= (q.tol ?? 1e-6);
+        if (juste && q.irr && lireFraction(champ.value) !== 1) return { illisible: true, presque: true, retour: "C'est bien ce nombre, mais on le veut sous la forme d'une fraction **irréductible**, comme 3/4." };
+        champ.className = juste ? "juste" : "faux";
         return { juste, retour: q.i };
       },
       montrer() { champ.value = q.affiche ?? fr(q.r, 4); champ.className = "juste"; },
@@ -126,8 +130,10 @@ export function confettis() {
 }
 
 /** Affiche une leçon. o = {racine, lecon, depart, enregistre(donnees), fin(bilan) -> Node} */
-export function jouer({ racine, etapes, depart = 0, points = 0, enregistre = () => {}, fin }) {
-  let i = Math.min(depart, etapes.length - 1), questions = 0, premiers = 0;
+export function jouer({ racine, etapes, depart = 0, acquis = [], enregistre = () => {}, fin }) {
+  let i = Math.min(depart, etapes.length - 1), points = 0;
+  const faits = new Map(acquis.map((a) => [a.etape, a.premier])); // étape -> réussie du premier coup ; revenir en arrière ne recompte rien
+  for (const a of acquis) points += a.points;
   const jauge = h("div", { class: "l-jauge", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": etapes.length }), score = h("span", { class: "l-points" });
   const ecran = h("div", { class: "l-ecran" }), pied = h("div", { class: "l-pied", "aria-live": "polite" });
   racine.replaceChildren(h("div", { class: "l-tete" }, jauge, score), ecran, pied);
@@ -145,11 +151,11 @@ export function jouer({ racine, etapes, depart = 0, points = 0, enregistre = () 
     if (e.t) carte.append(h("div", { class: "l-texte", html: e.t.split("\n\n").map((p) => `<p>${rendu(p.trim())}</p>`).join("") }));
     const boite = h("div", { class: "l-figure" }); if (e.fig) carte.append(boite);
     const action = h("button", { type: "button", class: "l-action" }), retour = h("div", { class: "l-retour" }), aide = h("button", { type: "button", class: "l-aide" }, "Voir la solution");
-    const suite = () => { i++; if (i >= etapes.length) termine(); else { affiche(); scrollTo({ top: 0, behavior: "smooth" }); } };
+    const suite = () => { i++; if (i >= etapes.length) termine(); else { affiche(); scrollTo({ top: 0 }); } };
     const maj = () => { if (clos) return; if (q) { action.textContent = "Vérifier"; action.disabled = !vue.pret(); } else { action.textContent = e.fig && !gestes ? "Manipule la figure" : "Continuer"; action.disabled = !!e.fig && !gestes; } };
     const clore = (juste, vu) => {
-      clos = true; const gain = vu ? 0 : essais ? 5 : 10; questions++; if (juste && !essais) premiers++;
-      points += gain; score.textContent = `${points} pts`; if (gain) { score.classList.remove("saute"); void score.offsetWidth; score.classList.add("saute"); }
+      clos = true; const gain = vu ? 0 : essais ? 5 : 10; const nouveau = !faits.has(i); if (nouveau) { faits.set(i, juste && !essais); points += gain; }
+      score.textContent = `${points} pts`; if (gain && nouveau) { score.classList.remove("saute"); void score.offsetWidth; score.classList.add("saute"); }
       retour.className = "l-retour " + (vu ? "vu" : "juste");
       retour.innerHTML = `<strong>${vu ? "Voici la solution" : essais ? "Oui, c'est ça !" : ["Exact !", "Bien vu !", "Parfait !", "Bravo !"][i % 4]}</strong> ${rendu(q.e || "")}`;
       aide.remove(); action.textContent = "Continuer"; action.disabled = false; action.focus({ preventScroll: true });
@@ -161,7 +167,7 @@ export function jouer({ racine, etapes, depart = 0, points = 0, enregistre = () 
       const r = vue.verifier();
       if (r.juste) return clore(true, false);
       if (!r.illisible) erreur();
-      retour.className = "l-retour faux"; retour.innerHTML = `<strong>${r.illisible ? "Je n'ai pas compris." : "Pas encore."}</strong> ${rendu(r.retour || q.i || "Regarde bien la figure et réessaie.")}`;
+      retour.className = "l-retour faux"; retour.innerHTML = `<strong>${r.presque ? "Presque !" : r.illisible ? "Je n'ai pas compris." : "Pas encore."}</strong> ${rendu(r.retour || q.i || "Regarde bien la figure et réessaie.")}`;
     };
     action.addEventListener("click", () => { if (clos) suite(); else if (q) valider(); else { enregistre({ etape: i, suivante: i + 1 }); suite(); } });
     aide.addEventListener("click", () => { vue.montrer(); clore(false, true); });
@@ -174,7 +180,7 @@ export function jouer({ racine, etapes, depart = 0, points = 0, enregistre = () 
     maj();
   }
   function termine() {
-    const taux = questions ? premiers / questions : 1, etoiles = taux >= .85 ? 3 : taux >= .55 ? 2 : 1;
+    const questions = faits.size, premiers = [...faits.values()].filter(Boolean).length, taux = questions ? premiers / questions : 1, etoiles = taux >= .85 ? 3 : taux >= .55 ? 2 : 1;
     jauge.replaceChildren(...etapes.map(() => h("button", { class: "fait", disabled: true })));
     enregistre({ fin: true, etoiles, suivante: 0 }); confettis(); pied.replaceChildren();
     ecran.replaceChildren(fin({ etoiles, premiers, questions, points })); scrollTo({ top: 0 });

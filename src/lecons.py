@@ -196,6 +196,8 @@ def lecon(slug):
                 .order_by(FicheCours.numero).first())
     donnees = {
         "module": module_de(fiche), "niveau": fiche.niveau, "titre": fiche.titre, "depart": p.etape if p else 0,
+        "acquis": [{"etape": r.etape, "premier": r.premier_coup, "points": r.points} for r in
+                   LeconReponse.query.filter_by(student_id=sid, slug=slug).filter(LeconReponse.etape < p.etape)] if p and p.etape else [],
         "enregistrer": url_for("lecons.progres", slug=slug) if sid else None,
         "exercices": url_for("lecons.exercices", slug=slug) if exercices_de(fiche) else None,
         "fiche": url_for("fiche_detail", slug=slug), "parcours": url_for("lecons.parcours", niveau=fiche.niveau),

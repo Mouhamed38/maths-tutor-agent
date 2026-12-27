@@ -91,7 +91,9 @@ nav a:hover { color: var(--accent); }
 }
 .due-badge.zero { background: var(--line); color: var(--ink-soft); }
 
-.chapter-card .review-btn {
+a { color: var(--accent); }
+.review-btn {
+  display: inline-block;
   background: var(--accent); color: white; padding: 8px 16px; border-radius: 8px;
   text-decoration: none; font-weight: 600; font-size: 0.9em;
 }

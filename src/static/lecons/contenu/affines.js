@@ -1,8 +1,7 @@
 import { E, choix, nombre, but, tri, paires, pas, r, proche } from "../dsl.js";
 import { fr } from "../base.js";
-import { pente } from "./courbe.js";
+import { eq, pente } from "./courbe.js";
 const O = "#ffb648", V = "#35d399", B = "#4ea1ff";
-const eq = (m, p) => `${m === 0 ? "" : (m === 1 ? "" : m === -1 ? "-" : fr(m)) + "x"}${p === 0 && m ? "" : (p < 0 ? "-" : m ? "+" : "") + fr(Math.abs(p))}`;
 const mp = (plus = {}) => ["repere", { x: [-5, 5], y: [-6, 6], curseurs: { m: { nom: "$m$", min: -3, max: 3, pas: .5 }, p: { nom: "$p$", min: -5, max: 5 } }, init: { m: 1, p: 1 }, courbes: [{ f: (x, s) => s.m * x + s.p }], plus: (d, s) => { d.seg(0, s.p, 1, s.p, V, { "stroke-width": 3 }); d.seg(1, s.p, 1, s.p + s.m, O, { "stroke-width": 3 }); d.pt(0, s.p, "p", V); }, lecture: (s) => `$f(x) = ${eq(s.m, s.p)}$ : ${s.m > 0 ? "croissante" : s.m < 0 ? "décroissante" : "constante"}`, ...plus }];
 export const etapes = [
   { titre: "Deux réglages pour une droite", ...E("Une fonction affine s'écrit $f(x) = mx + p$. Bouge $m$, puis $p$ : l'un **incline**, l'autre **fait monter**.", mp()) },

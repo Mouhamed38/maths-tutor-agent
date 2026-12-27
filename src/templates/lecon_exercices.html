@@ -13,9 +13,9 @@
 <ol class="parcours">
     {% for e in exercices %}
     {% set score = scores.get(e.ref) %}
-    <li class="{{ 'finie' if score is not none and score >= .8 }}">
+    <li class="{{ 'finie' if score is not none and score >= 0.8 }}">
         <a href="{{ url_for('lecons.entrainement', slug=fiche.slug, ref=e.ref) }}">
-            <span class="rond" aria-hidden="true">{{ "✓" if score is not none and score >= .8 else loop.index }}</span>
+            <span class="rond" aria-hidden="true">{{ "✓" if score is not none and score >= 0.8 else loop.index }}</span>
             <span class="nom">{{ e.titre|latex_inline }}{% if score is not none %}<small>Meilleur score : {{ (100 * score)|round|int }} %</small>{% endif %}</span>
         </a>
     </li>

@@ -23,8 +23,10 @@ export function latex(code, bloc = false) {
   return katex.renderToString(propre, { throwOnError: false, strict: false, displayMode: bloc });
 }
 /** Texte des leçons -> HTML : $formule$, $$formule$$, **gras**, [[mot à toucher|explication]]. */
+const insecables = (t) => t.replace(/ ([?!:;%»€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f")
+  .replace(/(\d) (?=(km|m|cm|dm|mm|g|kg|mg|L|cL|h|min|cases|élèves|parts)(?![\p{L}]))/gu, "$1\u00a0");
 export function rendu(texte) {
-  return String(texte)
+  return String(texte).split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).map((m, i) => (i % 2 ? m : insecables(m))).join("")
     .replace(/\$\$([^$]+)\$\$/g, (_, f) => latex(f, true))
     .replace(/\$([^$]+)\$/g, (_, f) => latex(f))
     .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '<button type="button" class="mot" aria-expanded="false">$1</button><span class="mot-info" hidden>$2</span>')

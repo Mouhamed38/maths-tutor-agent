@@ -25,8 +25,8 @@ try {
     creer(L.labo[0], boite, L.labo[1]);
   } else {
     const etapes = [...L.etapes, ...(D.niveau === "1e" ? L.defi : [])];
-    const lancer = (depart) => jouer({
-      racine, etapes, depart, enregistre,
+    const lancer = (depart, acquis = []) => jouer({
+      racine, etapes, depart, acquis, enregistre,
       fin: ({ etoiles, premiers, questions }) => h("section", { class: "l-carte-etape l-fin" },
         h("div", { class: "etoiles", "aria-label": `${etoiles} étoile(s) sur 3`, html: "★".repeat(etoiles) + `<i>${"★".repeat(3 - etoiles)}</i>` }),
         h("h2", {}, "Leçon terminée !"),
@@ -38,7 +38,7 @@ try {
           h("button", { type: "button", class: "l-lien", onclick: () => lancer(0) }, "Refaire la leçon"),
           lien("Retour aux leçons", D.parcours, "l-lien"))),
     });
-    lancer(D.depart < etapes.length ? D.depart : 0);
+    if (D.depart < etapes.length) lancer(D.depart, D.acquis); else lancer(0);
   }
 } catch (erreur) {
   console.error(erreur);

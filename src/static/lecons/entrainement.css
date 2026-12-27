@@ -20,7 +20,10 @@ h1 { font-size: 1.25em; font-weight: 700; margin: 0 0 14px; line-height: 1.3; }
 .e-actions button:disabled { opacity: .5; }
 .e-fin { background: #fff; border-radius: 16px; padding: 34px 20px; text-align: center; }
 .e-score { font-size: 2.6em; font-weight: 800; color: #6455f0; }
-.e-aide { width: min(560px, 94vw); height: min(680px, 88vh); padding: 12px; border: 0; border-radius: 16px; background: #0b0d17; }
+.e-aide { margin: auto; width: min(560px, 94vw); height: min(680px, 88vh); padding: 12px; border: 0; border-radius: 16px; background: #0b0d17; }
 .e-aide::backdrop { background: rgba(10, 12, 25, .6); }
 .e-aide iframe { width: 100%; height: calc(100% - 56px); border: 0; margin-top: 8px; }
 .credit { margin-top: 32px; font-size: .78em; color: #6b7088; } .credit a { color: inherit; text-decoration: underline; }
+/* Tableaux et figures larges : ils défilent dans leur cadre au lieu d'élargir toute la page */
+tableau-mathlive { display: block; position: relative; max-width: 100%; overflow-x: auto; }
+.e-correction { position: relative; overflow-x: auto; }

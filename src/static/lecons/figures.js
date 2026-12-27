@@ -48,7 +48,7 @@ F.doubleDroite = (x, p) => {
 /** Carré unité : une part de largeur a, puis une part de hauteur b. s.a, s.b (en parts), da, db */
 F.carre = (x, p) => {
   x.defaut({ a: 1, b: 1, da: p.da || 10, db: p.db || 10 });
-  const sc = x.scene(300, 250), L = 210, ox = 60, oy = 12;
+  const sc = x.scene(300, 250), L = 210, ox = 74, oy = 12;
   x.curseur("a", { nom: p.nomA || "Part en largeur", max: p.da || 10, fmt: p.fmtA || ((v) => `$\\frac{${v}}{${x.s.da}}$`) });
   x.curseur("b", { nom: p.nomB || "Part en hauteur", max: p.db || 10, fmt: p.fmtB || ((v) => `$\\frac{${v}}{${x.s.db}}$`) });
   x.dessine = () => {
@@ -58,7 +58,7 @@ F.carre = (x, p) => {
     sc.rect(ox, oy, w, h, C.violet, { opacity: .85 });
     for (let i = 1; i < da; i++) sc.seg(ox + L * i / da, oy, ox + L * i / da, oy + L, C.trait, { "stroke-width": 1 });
     for (let i = 1; i < db; i++) sc.seg(ox, oy + L * i / db, ox + L, oy + L * i / db, C.trait, { "stroke-width": 1 });
-    sc.txt(ox + w / 2, oy + L + 18, p.courtA || "a", C.bleu); sc.txt(ox - 8, oy + h / 2 + 4, p.courtB || "b", C.violet, { "text-anchor": "end" });
+    sc.txt(ox + w / 2, oy + L + 18, p.courtA || "a", C.bleu); sc.txt(ox - 6, oy + h / 2 + 4, p.courtB || "b", C.violet, { "text-anchor": "end", "font-size": 13 });
     if (!p.lecture) x.lire(`$\\dfrac{${b}}{${db}} \\times \\dfrac{${a}}{${da}} = \\dfrac{${a * b}}{${da * db}} = ${fr(100 * a * b / da / db, 1)}\\,\\%$ du carré`);
   };
 };
@@ -158,7 +158,7 @@ F.facteurs = (x, p) => {
 
 /** Échelle des puissances : chaque marche multiplie ou divise par la base. s.n */
 F.escalier = (x, p) => {
-  x.defaut({ n: 3, base: 2 }); const sc = x.scene(360, 180);
+  x.defaut({ n: 3, base: 2 }); const sc = x.scene(400, 180);
   x.curseur("base", { nom: "Base", min: 2, max: 5 }); x.curseur("n", { nom: "Exposant", min: -4, max: 4 });
   x.dessine = () => {
     const { n, base: b } = x.s;
@@ -304,7 +304,7 @@ F.identite = (x, p) => {
       const px = 20 + g * A, py = 15 + (A - B) * (1 - g), w = g > .5 ? B : A - B, h = g > .5 ? A - B : B;
       sc.rect(px, g > .5 ? py * (1 - g) + 15 * g : py, w, h, C.bleu, { opacity: .85 });
       if (g < .5) sc.rect(20 + A - B, 15 + A - B, B, B, "none", { stroke: C.rouge, "stroke-dasharray": "4 4" });
-      sc.txt(20 + A / 2, 220, g === 1 ? `largeur a + b = ${a + b}, hauteur a − b = ${a - b}` : `carré de côté ${a}, privé d'un carré de côté ${b}`, C.doux);
+      sc.txt(20, 220, g === 1 ? `largeur ${a + b}, hauteur ${a - b}` : `carré de côté ${a}, moins un carré de côté ${b}`, C.doux, { "font-size": 12, "text-anchor": "start" });
       x.lire(`$${a}^2 - ${b}^2 = ${a * a - b * b}$ et $(${a}+${b})(${a}-${b}) = ${a * a - b * b}$`); return;
     }
     const e = 200 / (a + b), A = a * e, B = b * e, ox = 60, oy = 20;
@@ -478,7 +478,7 @@ F.issues = (x, p) => {
       sc.txt(u + t / 2, v + t / 2 + 5, nom, pris ? "#0b0d17" : C.encre, { "font-weight": 700, "pointer-events": "none", "font-size": Math.min(15, t / 3) });
     });
     const k = x.s.sel.length, g = pgcd(k, n) || 1;
-    if (!p.lecture) x.lire(`$P(A) = \\dfrac{${k}}{${n}}${g > 1 && k ? ` = \\dfrac{${k / g}}{${n / g}}` : ""}$ et pour le contraire $P(\\bar{A}) = \\dfrac{${n - k}}{${n}}$`);
+    if (!p.lecture) x.lire(`$P(A) = \\dfrac{${k}}{${n}}${g > 1 && k ? ` = \\dfrac{${k / g}}{${n / g}}` : ""}$<br>Contraire : $P(\\bar{A}) = \\dfrac{${n - k}}{${n}}$`);
   };
 };
 
@@ -510,7 +510,7 @@ F.loi = (x, p) => {
 
 /** Population de points : on restreint l'univers à A ou à B. s.filtre: tous|A|B */
 F.population = (x, p) => {
-  x.defaut({ filtre: "tous" }); const { ab, a, b, r } = p, sc = x.scene(360, 210), tot = ab + a + b + r;
+  x.defaut({ filtre: "tous" }); const { ab, a, b, r, A = "A", B = "B" } = p, sc = x.scene(360, 210), tot = ab + a + b + r;
   x.boutons([["Tout le monde", "tous"], [`Seulement ${p.nomA}`, "A"], [`Seulement ${p.nomB}`, "B"]], "filtre");
   x.dessine = () => {
     const f = x.s.filtre, zones = [[ab, 1, 1, 15, 28], [a, 1, 0, 190, 28], [b, 0, 1, 15, 122], [r, 0, 0, 190, 122]];
@@ -522,7 +522,7 @@ F.population = (x, p) => {
       for (let i = 0; i < n; i++) sc.rond(u + 6 + e * (i % l), v + 5 + (n > 50 ? 13 : 15) * Math.floor(i / l), n > 50 ? 4 : 5.5, dA ? C.bleu : C.doux, { opacity: vu ? 1 : .1, stroke: dB ? C.orange : "none", "stroke-width": 2.5 });
     }
     const base = f === "A" ? ab + a : f === "B" ? ab + b : tot;
-    x.lire((f === "tous" ? `$P(A \\cap B)$` : f === "A" ? "$P_A(B)$" : "$P_B(A)$") + ` $= \\dfrac{${ab}}{${base}} = ${fr(ab / base, 3)}$ &nbsp; (points bleus cerclés d'orange, parmi les ${base} points éclairés)<br>A : ${p.nomA} (bleu). B : ${p.nomB} (cerclé d'orange).`);
+    x.lire((f === "tous" ? `$P(${A} \\cap ${B})$` : f === "A" ? `$P_${A}(${B})$` : `$P_${B}(${A})$`) + ` $= \\dfrac{${ab}}{${base}} = ${fr(ab / base, 3)}$ &nbsp; (points bleus cerclés d'orange, parmi les ${base} points éclairés)<br>${A} : ${p.nomA} (bleu). ${B} : ${p.nomB} (cerclé d'orange).`);
   };
 };
 
