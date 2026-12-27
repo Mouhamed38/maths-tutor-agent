@@ -22,6 +22,7 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from src.models import db, Student, Card, StudentCardState, ReviewLog, Exercise, ExerciseSubmission, MathaleaExercise, FicheCours
 from src import mathalea
 from src.graph import report_app
+from src.lecons import bp as lecons_bp, bilan_eleve, serie_de_jours, total_points
 
 app = Flask(__name__)
 
@@ -51,6 +52,7 @@ app.config["MAX_FORM_MEMORY_SIZE"] = 8 * 1024 * 1024
 TEACHER_PASSWORD = os.environ.get("TEACHER_PASSWORD")
 
 db.init_app(app)
+app.register_blueprint(lecons_bp)
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
@@ -265,8 +267,8 @@ def dashboard():
         if last_sub is None or last_sub.status in ("a_revoir", "petite_erreur"):
             exercises_todo += 1
 
-    return render_template("dashboard.html", cards_due=cards_due, exercises_todo=exercises_todo)
-    return render_template("dashboard.html", cards_due=cards_due, exercises_todo=exercises_todo)
+    return render_template("dashboard.html", cards_due=cards_due, exercises_todo=exercises_todo,
+                           serie=serie_de_jours(sid), points=total_points(sid))
 @app.route("/review")
 def review_cards():
     if "student_id" not in session:
@@ -378,7 +380,8 @@ def teacher_student_detail(student_id):
         if state is None or state.next_review_date <= now:
             late_cards.append(card)
 
-    return render_template("teacher_student_detail.html", student=student, stats=stats, late_cards=late_cards)
+    return render_template("teacher_student_detail.html", student=student, stats=stats, late_cards=late_cards,
+                           bilan=bilan_eleve(student_id))
 
 
 @app.route("/teacher/student/<int:student_id>/report")

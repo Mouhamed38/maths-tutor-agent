@@ -64,3 +64,4 @@ zstandard==0.25.0
 nh3==0.3.8
 pypandoc_binary==1.17
 pypdf==7.4.0
+tzdata==2026.6

@@ -1,0 +1,63 @@
+/* Parcours des leçons */
+.parcours { list-style: none; margin: 10px 0 26px; padding: 0; display: grid; gap: 8px; }
+.parcours li { display: flex; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.parcours li.conseillee { border-color: var(--accent); background: var(--paper-alt); }
+.parcours li > a:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 14px; color: var(--ink); text-decoration: none; }
+.parcours .rond { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-weight: 700; font-size: .9em; }
+.parcours .conseillee .rond { background: var(--accent); color: #fff; }
+.parcours .finie .rond { background: var(--good); color: #0b0d17; }
+.parcours .nom { flex: 1; min-width: 0; } .parcours small { display: block; color: var(--ink-soft); }
+.vers-exos { color: var(--accent); text-decoration: none; font-size: .88em; padding: 12px 14px; }
+.etoiles { color: var(--hard); letter-spacing: 2px; white-space: nowrap; } .etoiles i { color: var(--line); font-style: normal; }
+
+/* Lecteur */
+.page-lecon { max-width: 640px; padding: 14px 16px 230px; background-image: none; }
+.l-entete { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.l-entete h1 { flex: 1; font-size: 1em; margin: 0; } .l-entete a { color: var(--ink-soft); text-decoration: none; }
+.l-quitter { font-size: 1.25em; padding: 4px 6px; }
+.l-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.l-jauge { flex: 1; display: flex; gap: 4px; }
+.l-jauge button { flex: 1; height: 22px; padding: 7px 0; border: 0; background: var(--line); background-clip: content-box; border-radius: 0; cursor: pointer; }
+.l-jauge button:disabled { cursor: default; } .l-jauge .fait { background-color: var(--good); } .l-jauge .ici { background-color: var(--accent); }
+.l-points { font-weight: 700; color: var(--hard); white-space: nowrap; font-size: .9em; } .l-points.saute { animation: saute .4s; }
+.l-carte-etape { animation: entre .28s ease-out; }
+.l-carte-etape h2 { font-family: "Space Grotesk", sans-serif; font-size: 1.35em; margin: 6px 0 8px; line-height: 1.25; }
+.l-texte { font-size: 1.05em; } .l-texte p { margin: 0 0 10px; }
+.mot { font: inherit; color: var(--accent); background: none; border: 0; border-bottom: 2px dotted var(--accent); padding: 0; cursor: pointer; }
+.mot-info { display: block; background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; margin: 6px 0; font-size: .92em; } .mot-info[hidden] { display: none; }
+.l-figure { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin: 12px 0; }
+.scene { display: block; width: 100%; max-width: 470px; margin: 0 auto; user-select: none; -webkit-user-select: none; font-family: "Inter", system-ui, sans-serif; }
+.scene.prise { cursor: grabbing; } .poignee { cursor: grab; outline: none; } .poignee:focus-visible circle:first-child { opacity: .6; }
+.scene .clic { cursor: pointer; outline: none; } .scene .clic:focus-visible { stroke: #fff; stroke-width: 3; }
+.fig-lecture { text-align: center; margin-top: 10px; min-height: 2.4em; font-size: 1.03em; overflow-x: auto; overflow-y: hidden; }
+.curseur { display: grid; grid-template-columns: minmax(90px, auto) 1fr minmax(56px, auto); align-items: center; gap: 12px; margin: 8px 0; font-size: .93em; }
+.curseur input { width: 100%; min-width: 0; accent-color: var(--accent); height: 28px; } .curseur output { font-weight: 700; text-align: right; }
+.fig-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; justify-content: center; }
+.fig-boutons button, .l-carte, .l-choix button, .l-paires button { font: inherit; color: var(--ink); background: var(--paper-alt); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+.fig-boutons button { font-size: .9em; } .fig-boutons [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.signes { margin: 0 auto; border-collapse: collapse; } .signes td, .signes th { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 10px; }
+.l-enonce { font-weight: 600; font-size: 1.08em; margin: 16px 0 10px; }
+.l-consigne { color: var(--ink-soft); font-size: .9em; margin: 6px 0; }
+.l-choix { display: grid; gap: 8px; } .l-choix button { text-align: left; padding: 13px 16px; }
+button[aria-pressed="true"]:is(.l-carte, .l-choix *, .l-paires *) { border-color: var(--accent); background: var(--accent-soft); }
+.juste:is(.l-carte, button, input, .l-ligne) { border-color: var(--good) !important; background: rgba(53, 211, 153, .16) !important; color: var(--ink); opacity: 1; }
+.faux:is(.l-carte, button, input, .l-ligne) { border-color: var(--again) !important; background: rgba(255, 90, 95, .14) !important; animation: tremble .3s; }
+.l-nombre { display: flex; align-items: center; gap: 10px; } .l-nombre input { font: inherit; font-size: 1.2em; font-weight: 600; width: 100%; max-width: 220px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+.l-reserve, .l-ligne { display: flex; flex-wrap: wrap; gap: 8px; min-height: 52px; } .l-ligne { border: 1.5px dashed var(--line); border-radius: 12px; padding: 8px; margin-bottom: 12px; align-items: center; }
+.l-bacs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.l-bac { border: 1.5px dashed var(--ink-soft); border-radius: 14px; padding: 10px; min-height: 110px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; } .l-bac strong { font-size: .92em; }
+.l-paires { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .l-colonne { display: grid; gap: 8px; align-content: start; } .l-paires button { min-height: 54px; }
+.l-fil { text-align: center; } .l-eq { font-size: 1.2em; margin: 6px 0; } .l-eq.fin { color: var(--good); font-weight: 700; } .l-op { color: var(--ink-soft); font-size: .9em; }
+.l-pied { position: fixed; inset: auto 0 0; background: var(--paper); border-top: 1px solid var(--line); padding: 12px max(16px, calc(50vw - 304px)) 16px; z-index: 5; max-height: 55vh; overflow-y: auto; }
+.l-pied:empty { display: none; }
+.l-action { display: block; width: 100%; border: 0; border-radius: 14px; padding: 14px 18px; font: inherit; font-weight: 700; font-size: 1.03em; text-align: center; text-decoration: none; background: #6a5cf0; color: #fff; cursor: pointer; } .l-action:disabled { background: var(--line); color: var(--ink-soft); cursor: default; }
+.l-aide, .l-lien { display: block; width: 100%; background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; padding: 10px; cursor: pointer; text-align: center; text-decoration: none; }
+.l-retour:empty { display: none; } .l-retour { margin-bottom: 10px; line-height: 1.6; } .l-retour.juste strong:first-child { color: var(--good); } .l-retour.faux strong:first-child { color: var(--again); } .l-retour.vu strong:first-child { color: var(--hard); }
+.l-fin { text-align: center; padding-top: 20px; } .l-fin .etoiles { font-size: 2.8em; } .l-bilan { text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 18px 0; }
+.l-retenir { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 10px; }
+.figure-seule { padding: 0; } .figure-seule .l-entete, .figure-seule .credit { display: none; }
+.confettis { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 9; } .confettis i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; animation: tombe linear forwards; }
+.tableau-defile { overflow-x: auto; } .tableau-lecons { border-collapse: collapse; width: 100%; font-size: .92em; } .tableau-lecons th, .tableau-lecons td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); } .tableau-lecons a { color: var(--accent); }
+@keyframes entre { from { opacity: 0; transform: translateY(8px); } } @keyframes saute { 40% { transform: scale(1.35); } } @keyframes tremble { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } } @keyframes tombe { to { transform: translateY(105vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .l-carte-etape, .l-points, .faux { animation: none !important; } }
+@media (max-width: 480px) { .l-figure { padding: 10px 8px; margin-inline: -4px; } .curseur { grid-template-columns: minmax(76px, auto) 1fr auto; gap: 8px; } }

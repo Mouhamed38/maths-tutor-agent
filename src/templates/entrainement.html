@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Entraînement · {{ fiche.titre }}</title>
+    {# Page à part (sans base.html) : le moteur apporte son CSS et sa propre version de MathLive. #}
+    <link rel="stylesheet" href="{{ moteur.url }}/moteur.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='lecons/entrainement.css') }}">
+</head>
+<body>
+<header class="e-entete">
+    <a href="{{ url_for('lecons.exercices', slug=fiche.slug) }}" aria-label="Quitter l'exercice">✕</a>
+    <div class="e-jauge" id="jauge"></div>
+    <span id="serie" class="e-serie" aria-live="polite"></span>
+</header>
+<p class="e-ref">Exercice {{ rang }} sur {{ nombre }} · {{ fiche.titre }}</p>
+<h1 id="titre">{{ exercice.titre }}</h1>
+<main>
+    <div id="chargement">Chargement de l'exercice…</div>
+    <div id="contexte"></div>
+    <div id="questions"></div>
+    <section id="fin" class="e-fin" hidden></section>
+</main>
+<footer class="e-pied" id="pied" hidden>
+    <div id="retour" class="e-retour" aria-live="polite"></div>
+    <div class="e-actions">
+        <button type="button" class="e-second" id="pouce">Voir la figure</button>
+        <button type="button" id="action">Vérifier</button>
+    </div>
+</footer>
+<dialog id="aide" class="e-aide"><button type="button" class="e-second" id="fermer">Fermer</button><iframe title="Figure à manipuler" data-src="{{ url_for('lecons.lecon', slug=fiche.slug, figure=1) }}"></iframe></dialog>
+
+<p class="credit">
+    Exercice {{ exercice.ref }} généré par <a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>
+    (association Coopmaths), logiciel libre sous licence GNU AGPLv3 ·
+    <a href="{{ moteur.sources }}" target="_blank" rel="noopener">code source</a>
+</p>
+<script type="application/json" id="donnees">{{ {"moteur": moteur.url ~ "/moteur.js", "uuid": exercice.uuid, "ref": exercice.ref,
+    "resultat": url_for("lecons.resultat", slug=fiche.slug, ref=exercice.ref) if enregistre else none,
+    "suivant": url_for("lecons.entrainement", slug=fiche.slug, ref=suivant.ref) if suivant else none,
+    "liste": url_for("lecons.exercices", slug=fiche.slug)}|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='lecons/entrainement.js') }}"></script>
+</body>
+</html>

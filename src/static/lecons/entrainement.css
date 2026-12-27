@@ -1,0 +1,26 @@
+/* Page claire : les énoncés et les graphiques de MathALÉA sont prévus pour un fond blanc. */
+body { max-width: 720px; margin: 0 auto; padding: 14px 16px 200px; font-family: "Inter", system-ui, sans-serif; background: #f5f5fb; color: #1f2333; }
+.e-entete { display: flex; align-items: center; gap: 14px; }
+.e-entete > a { color: #6b7088; text-decoration: none; font-size: 1.3em; padding: 4px 6px; }
+.e-jauge { flex: 1; display: flex; gap: 5px; }
+.e-jauge i { flex: 1; height: 8px; border-radius: 4px; background: #dcdeea; }
+.e-jauge i.fait { background: #18a874; } .e-jauge i.ici { background: #6455f0; }
+.e-serie { font-weight: 700; font-size: .9em; white-space: nowrap; }
+.e-ref { color: #6b7088; font-size: .85em; margin: 14px 0 2px; }
+h1 { font-size: 1.25em; font-weight: 700; margin: 0 0 14px; line-height: 1.3; }
+.e-question { background: #fff; border: 1px solid #e3e5f0; border-radius: 16px; padding: 20px 18px; overflow-x: auto; font-size: 1.08em; }
+.e-question[hidden], .e-correction[hidden], .e-pied[hidden], .e-fin[hidden] { display: none; }
+.e-correction { margin-top: 18px; padding: 14px; background: #f4f3ff; border-radius: 10px; overflow-x: auto; }
+.e-pied { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid #e3e5f0; padding: 12px max(16px, calc(50vw - 344px)) 16px; z-index: 5; }
+.e-retour { margin-bottom: 10px; } .e-retour:empty { display: none; }
+.e-retour.juste { color: #0c7a52; } .e-retour.faux { color: #b3261e; }
+.e-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.e-actions button, .e-actions a, .e-aide button { flex: 1 1 auto; text-align: center; border: 0; border-radius: 12px; padding: 13px 18px; font: inherit; font-weight: 700; cursor: pointer; background: #6455f0; color: #fff; text-decoration: none; }
+.e-actions .e-second, .e-aide .e-second { background: #e9eaf4; color: #1f2333; }
+.e-actions button:disabled { opacity: .5; }
+.e-fin { background: #fff; border-radius: 16px; padding: 34px 20px; text-align: center; }
+.e-score { font-size: 2.6em; font-weight: 800; color: #6455f0; }
+.e-aide { width: min(560px, 94vw); height: min(680px, 88vh); padding: 12px; border: 0; border-radius: 16px; background: #0b0d17; }
+.e-aide::backdrop { background: rgba(10, 12, 25, .6); }
+.e-aide iframe { width: 100%; height: calc(100% - 56px); border: 0; margin-top: 8px; }
+.credit { margin-top: 32px; font-size: .78em; color: #6b7088; } .credit a { color: inherit; text-decoration: underline; }

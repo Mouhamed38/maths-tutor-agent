@@ -4,6 +4,8 @@
 <span class="chapter-tag">Chapitre {{ fiche.numero }}</span>
 <h1>{{ fiche.titre }}</h1>
 
+<p><a class="review-btn" href="{{ url_for('lecons.lecon', slug=fiche.slug) }}">▶ Faire la leçon interactive</a></p>
+
 <div class="fiche">
     {{ fiche.html|safe }}
 </div>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">
+<h1>Leçons</h1>
+{% if session.student_id %}
+<p class="stat-line">{{ points }} points{% if serie %} · 🔥 {{ serie }} jour{{ 's' if serie > 1 }} d'affilée{% endif %}</p>
+{% else %}
+<p class="stat-line">Aperçu professeur : tes essais ne sont pas enregistrés.</p>
+{% endif %}
+
+<nav class="level-tabs" aria-label="Niveau">
+    {% for code, nom in niveaux.items() %}
+    <a href="{{ url_for('lecons.parcours', niveau=code) }}" class="{{ 'active' if code == niveau }}">{{ nom }}</a>
+    {% endfor %}
+</nav>
+
+{% for partie, lecons in parties.items() %}
+<h2 class="chapter-section-title">{{ partie }}</h2>
+<ol class="parcours">
+    {% for fiche, p in lecons %}
+    <li class="{{ 'finie' if p and p.termine_le }} {{ 'conseillee' if fiche.slug == conseillee }}">
+        <a href="{{ url_for('lecons.lecon', slug=fiche.slug) }}">
+            <span class="rond" aria-hidden="true">{{ "✓" if p and p.termine_le else fiche.numero }}</span>
+            <span class="nom">{{ fiche.titre }}
+                {% if fiche.slug == conseillee %}<small>{{ "À continuer" if p and p.etape else "Conseillée maintenant" }}</small>
+                {% elif p and p.etape and not p.termine_le %}<small>En cours</small>{% endif %}</span>
+            {% if p and p.etoiles %}<span class="etoiles" aria-label="{{ p.etoiles }} étoile(s) sur 3">{{ "★" * p.etoiles }}<i>{{ "★" * (3 - p.etoiles) }}</i></span>{% endif %}
+        </a>
+        <a class="vers-exos" href="{{ url_for('lecons.exercices', slug=fiche.slug) }}">Exercices</a>
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<p>Aucune leçon pour l'instant. Elles arrivent avec les fiches de cours : <code>python -m src.mathalea</code>.</p>
+{% endfor %}
+{% endblock %}

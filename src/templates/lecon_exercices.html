@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">
+<p><a class="retour" href="{{ url_for('lecons.parcours', niveau=fiche.niveau) }}">← Leçons</a></p>
+<h1>S'entraîner : {{ fiche.titre }}</h1>
+<p><a class="review-btn" href="{{ url_for('lecons.lecon', slug=fiche.slug) }}">Revoir la leçon</a></p>
+
+{% if not moteur %}
+<div class="alert-banner">Les exercices ne sont pas encore installés. Lancer <code>python -m src.mathalea</code>.</div>
+{% endif %}
+{% for (code, libelle), exercices in groupes.items() %}
+<h2 class="chapter-section-title">{{ libelle|latex_inline }}</h2>
+<ol class="parcours">
+    {% for e in exercices %}
+    {% set score = scores.get(e.ref) %}
+    <li class="{{ 'finie' if score is not none and score >= .8 }}">
+        <a href="{{ url_for('lecons.entrainement', slug=fiche.slug, ref=e.ref) }}">
+            <span class="rond" aria-hidden="true">{{ "✓" if score is not none and score >= .8 else loop.index }}</span>
+            <span class="nom">{{ e.titre|latex_inline }}{% if score is not none %}<small>Meilleur score : {{ (100 * score)|round|int }} %</small>{% endif %}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<p>Coopmaths ne propose pas encore d'exercice interactif pour ce chapitre. La leçon contient déjà de quoi t'entraîner.</p>
+{% endfor %}
+<p class="credit">Exercices : <a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>, association Coopmaths, logiciel libre sous licence GNU AGPLv3.</p>
+{% endblock %}

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">
 <h1>{{ student.full_name }}</h1>
 
 <a class="review-btn" href="{{ url_for('generate_report', student_id=student.id) }}">Générer le rapport de la semaine</a>
@@ -18,6 +19,24 @@
     {% endfor %}
     </div>
 </div>
+
+<h1>Leçons et exercices</h1>
+{% if bilan.lignes %}
+<p class="stat-line">{{ bilan.terminees }} leçon(s) terminée(s) · {{ bilan.points }} points · {{ bilan.serie }} jour(s) d'affilée</p>
+{% set fragiles = bilan.lignes|selectattr("fragile")|list %}
+{% if fragiles %}<div class="alert-banner">À retravailler : {% for l in fragiles %}{{ l.fiche.titre }} ({{ l.fiche.niveau }}, {{ l.taux }} %){{ ", " if not loop.last }}{% endfor %}</div>{% endif %}
+<div class="tableau-defile"><table class="tableau-lecons">
+    <tr><th>Leçon</th><th>Avancement</th><th>Questions réussies du premier coup</th><th>Exercices MathALÉA</th></tr>
+    {% for l in bilan.lignes %}
+    <tr>
+        <td><a href="{{ url_for('lecons.lecon', slug=l.fiche.slug) }}">{{ l.fiche.titre }}</a> <span class="capacite-code">{{ l.fiche.niveau }}</span></td>
+        <td>{% if l.progres and l.progres.termine_le %}terminée {{ "★" * l.progres.etoiles }}{% elif l.progres %}en cours{% else %}pas commencée{% endif %}</td>
+        <td>{% if l.lecon[1] %}{{ l.lecon[0] }} sur {{ l.lecon[1] }}{% else %}aucune{% endif %}</td>
+        <td>{% if l.exos[1] %}{{ l.exos[0] }} sur {{ l.exos[1] }}{% else %}aucun{% endif %}</td>
+    </tr>
+    {% endfor %}
+</table></div>
+{% else %}<p>Aucune leçon commencée.</p>{% endif %}
 
 <h1>Par chapitre</h1>
 <div class="chapter-grid">

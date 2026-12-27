@@ -81,3 +81,47 @@ class FicheCours(db.Model):
     lien_cahier = db.Column(db.Text)  # PDF du cahier, ouvert à la bonne page
     source = db.Column(db.Text)  # fichier source sur la forge
     maj_le = db.Column(db.DateTime)
+
+
+class LeconProgres(db.Model):
+    """Où en est un élève dans une leçon interactive."""
+    __tablename__ = "lecon_progres"
+    __table_args__ = (db.UniqueConstraint("student_id", "slug"),)
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), nullable=False, index=True)
+    slug = db.Column(db.String(32), nullable=False)  # même slug que la fiche, ex. 2e-05
+    etape = db.Column(db.Integer, default=0)  # prochaine étape à afficher
+    etoiles = db.Column(db.Integer, default=0)  # 1 à 3 une fois terminée, 0 sinon
+    termine_le = db.Column(db.DateTime)
+    maj_le = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class LeconReponse(db.Model):
+    """Meilleur résultat d'un élève à chaque question d'une leçon : sert aux points et aux points faibles."""
+    __tablename__ = "lecon_reponse"
+    __table_args__ = (db.UniqueConstraint("student_id", "slug", "etape"),)
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), nullable=False, index=True)
+    slug = db.Column(db.String(32), nullable=False)
+    etape = db.Column(db.Integer, nullable=False)
+    premier_coup = db.Column(db.Boolean, default=False)  # réussie du premier coup, au moins une fois
+    points = db.Column(db.Integer, default=0)
+
+
+class EntrainementResultat(db.Model):
+    """Une série de questions MathALÉA terminée par un élève."""
+    __tablename__ = "entrainement_resultat"
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), nullable=False, index=True)
+    ref = db.Column(db.String(64), nullable=False, index=True)
+    slug = db.Column(db.String(32), index=True)  # leçon d'où vient l'élève
+    justes = db.Column(db.Integer, default=0)
+    total = db.Column(db.Integer, default=0)
+    le = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class JourActif(db.Model):
+    """Un jour où l'élève a travaillé (heure de Paris) : sert à la série de jours."""
+    __tablename__ = "jour_actif"
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), primary_key=True)
+    jour = db.Column(db.Date, primary_key=True)
