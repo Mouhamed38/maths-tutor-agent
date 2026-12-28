@@ -6,7 +6,7 @@ const placer = espace({ init: { x: 1, y: 1, z: 1 }, curseurs: { x: { nom: "$x$",
   e.seg([0, 0, 0], [a, b, 0], DOUX, t); e.seg([0, b, 0], [a, b, 0], DOUX, t); e.pt([a, b, c], "M", V); x.lire(`$M${co([a, b, c])}$`);
 } });
 const U = [2, 1, 0], W = [0, 1, 2], combi = (s) => U.map((u, i) => s.a * u + s.b * W[i]);
-const plan = espace({ init: { a: 0, b: 1 }, curseurs: { a: { nom: "$a$", max: 2 }, b: { nom: "$b$", max: 2 } }, dessine: (e, s, x) => {
+const plan = espace({ init: { a: 0, b: 1, rot: 80 }, curseurs: { a: { nom: "$a$", max: 2 }, b: { nom: "$b$", max: 2 } }, dessine: (e, s, x) => {
   e.poly([[0, 0, 0], [4, 2, 0], [4, 4, 4], [0, 2, 4]], "rgba(154,143,255,.18)", { stroke: V }); const D = U.map((u) => s.a * u); e.seg([0, 0, 0], D, B, { "stroke-width": 5, opacity: .5 }); e.vec([0, 0, 0], U, B, "u"); e.vec([0, 0, 0], W, G, "v"); e.vec(D, W.map((w) => s.b * w), G); e.pt([4, 3, 2], "C", O); e.pt(combi(s), "", V);
   x.lire(r`$${s.a}\,\vec u + ${s.b}\,\vec v = ${co(combi(s))}$`);
 } });

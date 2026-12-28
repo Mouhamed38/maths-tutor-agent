@@ -1,0 +1,19 @@
+# Envoie le rappel du soir. Ne fait rien tant que les deux secrets du dépôt ne sont pas remplis :
+# APP_URL (adresse du site) et RAPPELS_CLE (la même valeur que sur Render).
+name: Rappel du soir
+on:
+  schedule:
+    - cron: "7 15-21 * * *"  # chaque heure de 16 h ou 17 h à 22 h ou 23 h, heure de Paris
+  workflow_dispatch:
+permissions: {}
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          APP_URL: ${{ secrets.APP_URL }}
+          RAPPELS_CLE: ${{ secrets.RAPPELS_CLE }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$RAPPELS_CLE" ]; then echo "Rappels non configurés."; exit 0; fi
+          curl --fail --silent --show-error --max-time 180 --retry 2 -X POST -H "X-Cle: $RAPPELS_CLE" "$APP_URL/rappels/envoyer"
