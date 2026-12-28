@@ -1,27 +1,77 @@
 {% extends "base.html" %}
+{% block mathlive %}{% endblock %}
 {% block content %}
-<h1>Salut {{ session.student_name }} 👋</h1>
-<div class="chapter-grid">
-    <div class="chapter-card">
-        <div>
-            <div class="chapter-name">Leçons interactives</div>
-            <span class="due-badge">{{ points }} points{% if serie %} · 🔥 {{ serie }} jour{{ 's' if serie > 1 }} d'affilée{% endif %}</span>
-        </div>
-        <a class="review-btn" href="{{ url_for('lecons.parcours') }}">Apprendre</a>
+<h1>Salut {{ g.eleve.full_name }} 👋</h1>
+{% if points or serie %}<p class="stat-line">{{ points }} points{% if serie %} · 🔥 {{ serie }} jour{{ 's' if serie > 1 }} d'affilée{% endif %}</p>{% endif %}
+
+{% if g.eleve.code and not g.eleve.code_note %}
+<section class="bloc note-code">
+    <h2>Ton code : <strong>{{ g.eleve.code }}</strong></h2>
+    <p>On te le demandera pour te connecter sur un autre appareil. Ton prof peut te le redonner.</p>
+    <form action="{{ url_for('code_note') }}" method="POST"><button class="secondaire">C'est noté</button></form>
+</section>
+{% endif %}
+
+{% macro classes(titre) %}
+<form action="{{ url_for('choisir_classe') }}" method="POST" class="choix-classe" aria-label="{{ titre }}">
+    {% for code, nom in niveaux.items() %}<button name="niveau" value="{{ code }}" class="{{ 'actif' if g.eleve.niveau == code }}">{{ nom }}</button>{% endfor %}
+</form>
+{% endmacro %}
+
+{% if not g.eleve.niveau %}
+<section class="bloc premier">
+    <h2>Tu es en quelle classe ?</h2>
+    {{ classes("Ta classe") }}
+</section>
+{% endif %}
+
+{% if cards_due %}
+<a class="a-faire premier" href="{{ url_for('review_cards') }}">
+    <strong>Réviser {{ "ma carte" if cards_due == 1 else "mes " ~ cards_due ~ " cartes" }}</strong>
+    <span>{{ "Commence par là" }}</span>
+</a>
+{% elif not nb_cartes %}
+<a class="a-faire" href="{{ url_for('add_card') }}">
+    <strong>Créer ma première carte</strong><span>Une formule ou une méthode vue en cours</span>
+</a>
+{% endif %}
+
+{% if lecon %}
+<a class="a-faire {{ 'premier' if not cards_due }}" href="{{ url_for('lecons.lecon', slug=lecon[0].slug) }}">
+    <strong>{{ "Continuer ma leçon" if lecon[1] else "Commencer une leçon" }}</strong><span>{{ lecon[0].titre }}</span>
+</a>
+{% endif %}
+
+{% if exercises_todo %}
+<a class="a-faire" href="{{ url_for('review_exercises') }}">
+    <strong>{{ exercises_todo }} exercice{{ 's' if exercises_todo > 1 }} à rendre</strong><span>En photo, corrigé par ton prof</span>
+</a>
+{% endif %}
+
+{% if nb_cartes and not cards_due %}<p class="stat-line">Tes cartes sont à jour. Prochaine révision dans {{ prochaine }}.</p>{% endif %}
+{% if nb_cartes %}<p><a href="{{ url_for('add_card') }}">+ Créer une carte</a></p>{% endif %}
+
+<section class="bloc reglages" id="appli" data-cle="{{ url_for('rappels.cle_publique') }}" data-activer="{{ url_for('rappels.activer') }}" data-arreter="{{ url_for('rappels.arreter') }}">
+    <h2>Sur mon téléphone</h2>
+    <div class="reglage">
+        <span>Rappel du soir, s'il reste des cartes</span>
+        <span class="reglage-actions">
+            <label>vers <select id="rappel-heure">{% for h in heures %}<option value="{{ h }}" {{ 'selected' if h == 18 }}>{{ h }} h</option>{% endfor %}</select></label>
+            <button type="button" id="rappel" class="secondaire">Activer</button>
+        </span>
     </div>
-    <div class="chapter-card">
-        <div>
-            <div class="chapter-name">Cartes</div>
-            <span class="due-badge {{ 'zero' if cards_due == 0 else '' }}">{{ cards_due }} à réviser</span>
-        </div>
-        {% if cards_due > 0 %}<a class="review-btn" href="{{ url_for('review_cards') }}">Réviser</a>{% endif %}
+    <div class="reglage">
+        <span>Icône sur l'écran d'accueil</span>
+        <button type="button" id="installer" class="secondaire">Ajouter</button>
     </div>
-    <div class="chapter-card">
-        <div>
-            <div class="chapter-name">Exercices</div>
-            <span class="due-badge {{ 'zero' if exercises_todo == 0 else '' }}">{{ exercises_todo }} à faire</span>
-        </div>
-        {% if exercises_todo > 0 %}<a class="review-btn" href="{{ url_for('review_exercises') }}">Faire un exercice</a>{% endif %}
-    </div>
-</div>
+    <p id="appli-info" class="stat-line" role="status"></p>
+</section>
+
+<details class="compte">
+    <summary>Ma classe et mon compte</summary>
+    {% if g.eleve.niveau %}{{ classes("Changer de classe") }}{% endif %}
+    {% if g.eleve.code %}<p class="stat-line">Mon code : {{ g.eleve.code }}</p>{% endif %}
+    <p><a href="{{ url_for('logout') }}">Changer d'élève</a></p>
+</details>
+<script type="module" src="{{ url_for('static', filename='appli/appli.js') }}"></script>
 {% endblock %}

@@ -2,37 +2,45 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Maths Tutor</title>
+    <meta name="theme-color" content="#0b0d17">
+    <link rel="manifest" href="{{ url_for('static', filename='appli/manifest.webmanifest') }}">
+    <link rel="icon" href="{{ url_for('static', filename='appli/icone-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='appli/icone-180.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script defer src="https://cdn.jsdelivr.net/npm/mathlive"></script>
+    {% block tete %}{% endblock %}
+    {% block mathlive %}
+    <script defer src="{{ url_for('static', filename='mathlive/mathlive.min.js') }}"></script>
+    <script>document.addEventListener("DOMContentLoaded", () => MathLive.renderMathInDocument());</script>
+    {% endblock %}
 </head>
-<body>
-    <nav>
+{% macro onglet(point_entree, nom, icone, actifs) %}
+<a href="{{ url_for(point_entree) }}" {% if request.endpoint in actifs %}class="actif" aria-current="page"{% endif %}><span aria-hidden="true">{{ icone }}</span>{{ nom }}</a>
+{% endmacro %}
+<body class="{{ 'avec-onglets' if g.eleve }}">
+    <nav class="principale">
         <span class="brand">Σ MathsTutor</span>
-        {% if session.student_id %}
-            <a href="{{ url_for('dashboard') }}">Tableau de bord</a>
-            <a href="{{ url_for('lecons.parcours') }}">Leçons</a>
-            <a href="{{ url_for('cards_list') }}">Toutes les cartes</a>
-            <a href="{{ url_for('add_card') }}">Ajouter une carte</a>
-            <a href="{{ url_for('add_exercise') }}">Ajouter un exercice</a>
-            <a href="{{ url_for('fiches_liste') }}">Fiches de cours</a>
-            <a href="{{ url_for('logout') }}">Changer d'élève</a>
+        {% if g.eleve %}
+        <div class="onglets">
+            {{ onglet("dashboard", "Accueil", "⌂", ["dashboard"]) }}
+            {{ onglet("cards_list", "Cartes", "▤", ["cards_list", "chapters_list", "add_card", "edit_card", "review_cards", "review_chapter"]) }}
+            {{ onglet("lecons.parcours", "Leçons", "✦", ["lecons.parcours", "fiches_liste", "fiche_detail"]) }}
+            {{ onglet("review_exercises", "Exercices", "✎", ["review_exercises", "add_exercise", "lecons.exercices"]) }}
+        </div>
         {% elif session.is_teacher %}
             <a href="{{ url_for('teacher_dashboard') }}">Suivi élèves</a>
+            <a href="{{ url_for('teacher_add_card') }}">Créer des cartes</a>
             <a href="{{ url_for('lecons.parcours') }}">Leçons</a>
             <a href="{{ url_for('teacher_automatismes') }}">Automatismes</a>
             <a href="{{ url_for('fiches_liste') }}">Fiches de cours</a>
         {% endif %}
     </nav>
+    {% for message in get_flashed_messages(category_filter=["message"]) %}
+    <p class="mot-ok" role="status">{{ message }}</p>
+    {% endfor %}
     {% block content %}{% endblock %}
-
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            MathLive.renderMathInDocument();
-        });
-    </script>
 </body>
 </html>

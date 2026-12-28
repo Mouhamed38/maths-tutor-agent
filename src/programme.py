@@ -1,4 +1,6 @@
-"""Leçons du programme de spécialité de Première générale (BO n° 14 du 2 avril 2026, rentrée 2026).
+"""Leçons des programmes de spécialité mathématiques de la voie générale :
+- Première : BO n° 14 du 2 avril 2026, en vigueur depuis la rentrée 2026 ;
+- Terminale : BO spécial n° 8 du 25 juillet 2019, en vigueur jusqu'à l'été 2027 (le nouveau arrive à la rentrée 2027).
 
 Contrairement aux leçons tirées des cahiers d'automatismes, elles n'ont pas de fiche Coopmaths :
 leur contenu est écrit pour ce site, dans src/static/lecons/contenu/<module>.js.
@@ -16,14 +18,14 @@ class LeconProgramme:
     module: str
     partie: str
     capacites: str  # codes MathALÉA séparés par des virgules, dans l'ordre d'affichage
-    refs: str = ""  # expression régulière : ne garder que ces exercices
-    niveau: str = "1e"
+    refs: str  # expression régulière : ne garder que ces exercices
+    niveau: str  # niveau MathALÉA : 1e, Terminale
 
     def garde(self, ref):
         return not self.refs or re.fullmatch(self.refs, ref) is not None
 
 
-_LECONS = [
+_PREMIERE = [
     ("Algèbre", [
         ("Découvrir les suites", "suites", "1AL10,1Tec-S10,1Tec-S11", r"(?!1Tec-S11-2).*"),
         ("Suites arithmétiques", "arithmetiques", "1Gen-E10,1Tec-S20,1Tec-S21", r"1Gen-E10.*|1Tec-S20-[1236]|1Tec-S21-[28]"),
@@ -58,11 +60,52 @@ _LECONS = [
     ]),
 ]
 
+_TERMINALE = [
+    ("Algèbre et géométrie", [
+        ("Dénombrement", "denombrement", "TSG1", ""),
+        ("Vecteurs et positions dans l'espace", "espace_vecteurs", "TSG2-1", ""),
+        ("Orthogonalité et distances dans l'espace", "espace_scalaire", "TSG2-2", ""),
+        ("Équations de droites et de plans", "espace_equations", "TSG2-3,TSG2-4", ""),
+    ]),
+    ("Suites", [
+        ("Raisonnement par récurrence", "recurrence", "", ""),
+        ("Limites de suites", "limites_suites", "TSA1-2", ""),
+        ("Suites arithmético-géométriques et convergence", "arithmetico_geometriques", "TSA1-3,TSA1-4", ""),
+    ]),
+    ("Fonctions", [
+        ("Limites de fonctions et asymptotes", "limites_fonctions", "TSA2-1,TSA2-2,TSA2-3", ""),
+        ("Comparaisons et croissances comparées", "croissances", "TSA2-4", ""),
+        ("Dériver une fonction composée", "composees", "TSA3-1,TSA3-2,TSA3-3", ""),
+        ("Convexité et points d'inflexion", "convexite", "TSA3-4", ""),
+        ("Continuité et valeurs intermédiaires", "continuite", "TSA4-3", ""),
+        ("Logarithme : calculs et équations", "logarithme", "TSA5-1,TSA5-2", ""),
+        ("Étudier la fonction logarithme", "etude_ln", "TSA5-3,TSA5-4", ""),
+        ("Fonctions sinus et cosinus", "fonctions_trigo", "", ""),
+    ]),
+    ("Primitives et intégrales", [
+        ("Primitives", "primitives", "TSA7-1", ""),
+        ("Équations différentielles", "equations_differentielles", "TSA7-2", ""),
+        ("Intégrales et aires", "integrales", "TSA8-1,TSA8-2", ""),
+        ("Valeur moyenne et intégration par parties", "integration_parties", "TSA8-3,TSA8-4,TSA7-3", ""),
+    ]),
+    ("Probabilités", [
+        ("Loi binomiale", "binomiale", "TSP1,TSP2-4", ""),
+        ("Sommes de variables aléatoires", "sommes_aleatoires", "TSP3-1", ""),
+        ("Concentration et loi des grands nombres", "concentration", "TSP4-1,TSP4-2", ""),
+    ]),
+    ("Python", [
+        ("Algorithmes du programme", "algorithmes", "", ""),
+    ]),
+]
+
 PROGRAMME = {}
-for _partie, _liste in _LECONS:
-    for _titre, _module, _codes, _refs in _liste:
-        _n = len(PROGRAMME) + 1
-        PROGRAMME[f"1s-{_n:02d}"] = LeconProgramme(f"1s-{_n:02d}", _n, _titre, _module, _partie, _codes, _refs)
+for _prefixe, _niveau, _parties in (("1s", "1e", _PREMIERE), ("ts", "Terminale", _TERMINALE)):
+    _n = 0
+    for _partie, _liste in _parties:
+        for _titre, _module, _codes, _refs in _liste:
+            _n += 1
+            _slug = f"{_prefixe}-{_n:02d}"
+            PROGRAMME[_slug] = LeconProgramme(_slug, _n, _titre, _module, _partie, _codes, _refs, _niveau)
 
 # Exercices de Première qui complètent les automatismes : chapitre du cahier -> capacités en plus
 COMPLEMENTS = {

@@ -67,3 +67,4 @@ button[aria-pressed="true"]:is(.l-carte, .l-choix *, .l-paires *) { border-color
 @keyframes entre { from { opacity: 0; transform: translateY(8px); } } @keyframes saute { 40% { transform: scale(1.35); } } @keyframes tremble { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } } @keyframes tombe { to { transform: translateY(105vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .l-carte-etape, .l-points, .faux { animation: none !important; } }
 @media (max-width: 480px) { .l-figure { padding: 10px 8px; margin-inline: -4px; } .curseur { grid-template-columns: minmax(76px, auto) 1fr auto; gap: 8px; } }
+.l-vers-carte { display: block; width: fit-content; color: var(--accent); text-decoration: none; font-size: .86em; font-weight: 600; padding: 4px 0 8px; }

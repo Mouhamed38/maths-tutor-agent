@@ -3,6 +3,13 @@
 <h1>Suivi élèves  <a href="{{ url_for('teacher_submissions') }}">Corrections en attente →</a> </h1>
 <p><a href="{{ url_for('teacher_automatismes') }}">Automatismes (MathALÉA) →</a> ·
 <a href="{{ url_for('teacher_logout') }}">Se déconnecter de l'espace professeur</a></p>
+<p><a class="review-btn" href="{{ url_for('teacher_add_card') }}">+ Créer des cartes</a></p>
+{% if summary|selectattr("student.code", "none")|list %}
+<form action="{{ url_for('teacher_codes') }}" method="POST" class="bloc">
+    <p>Certains élèves n'ont pas encore de code. Sans code, il suffit de taper leur prénom pour ouvrir leur compte.</p>
+    <button class="secondaire">Donner un code à chacun</button>
+</form>
+{% endif %}
 
 {% if inactive_students %}
 <div class="alert-banner">⚠️ Pas encore révisé aujourd'hui : {{ inactive_students | join(", ") }}</div>
@@ -12,7 +19,7 @@
 {% for row in summary %}
     <div class="teacher-card">
         <div class="teacher-card-header">
-            <div class="chapter-name">{{ row.student.full_name }}</div>
+            <div class="chapter-name">{{ row.student.full_name }}{% if row.student.code %} <small class="capacite-code">code {{ row.student.code }}</small>{% endif %}</div>
             <span class="due-badge {{ 'zero' if row.today_count == 0 else '' }}">{{ row.today_count }} carte(s) aujourd'hui</span>
         </div>
         <div class="stat-line">

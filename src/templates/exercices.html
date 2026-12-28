@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block tete %}<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">{% endblock %}
+{% block content %}
+<h1>Exercices</h1>
+{% if exercise %}
+<div class="flashcard">
+    <strong>À rendre en photo{% if nombre > 1 %} (1 sur {{ nombre }}){% endif %}</strong>
+    {% if exercise.chapter %}<span class="chapter-tag">{{ exercise.chapter }}</span>{% endif %}
+    <div class="question">{{ exercise.statement }}</div>
+    <form action="{{ url_for('submit_exercise', exercise_id=exercise.id) }}" method="POST" enctype="multipart/form-data">
+        <label class="photo">Photo de ta réponse
+            <input type="file" name="photo" accept="image/*" capture="environment" required>
+        </label>
+        <button type="submit" class="reveal-btn">Envoyer</button>
+    </form>
+</div>
+{% endif %}
+{% include '_correction.html' %}
+
+<h2 class="chapter-section-title">S'entraîner</h2>
+{% if not entrainements %}
+<p><a href="{{ url_for('dashboard') }}">Choisis ta classe sur l'accueil</a> pour voir les exercices de ton programme.</p>
+{% else %}
+{% if entrainements.reprise %}
+{% set r, exo = entrainements.reprise %}
+<a class="a-faire premier" href="{{ url_for('lecons.entrainement', slug=r.slug, ref=r.ref) }}">
+    <strong>Continuer ma série</strong><span>{{ exo.titre|latex_inline }}{% if r.position < r.questions %}, question {{ r.position + 1 }} sur {{ r.questions }}{% endif %}</span>
+</a>
+{% endif %}
+<ol class="parcours">
+    {% for l, faits in entrainements.lecons %}
+    <li><a href="{{ url_for('lecons.exercices', slug=l.slug) }}">
+        <span class="nom">{{ l.titre }}{% if faits %}<small>{{ faits }} exercice{{ 's' if faits > 1 }} déjà fait{{ 's' if faits > 1 }}</small>{% endif %}</span>
+    </a></li>
+    {% endfor %}
+</ol>
+{% endif %}
+<p><a href="{{ url_for('add_exercise') }}">+ Ajouter un exercice à rendre en photo</a></p>
+{% endblock %}

@@ -1,24 +1,23 @@
 {% extends "base.html" %}
+{% block mathlive %}{% endblock %}
+{% block tete %}{% include "_cartes_tete.html" %}<script type="module" src="{{ url_for('static', filename='cartes/revision.js') }}"></script>{% endblock %}
 {% block content %}
-<div class="flashcard" id="card-{{ card.id }}">
-    <span class="chapter-tag">{{ card.chapter }}</span>
-    <div class="question">\( {{ card.question }} \)</div>
-    <div class="answer hidden">\( {{ card.answer }} \)</div>
-    <button class="reveal-btn" onclick="revealAnswer({{ card.id }})">Voir la réponse</button>
-    <div class="rating-buttons hidden" id="ratings-{{ card.id }}">
-        <form action="{{ url_for('review_card', card_id=card.id) }}" method="POST" style="display:contents">
-            <button name="quality" value="again" class="btn-again">Pas réussi<br><small>{{ intervals.again }}</small></button>
-            <button name="quality" value="hard" class="btn-hard">Moyen<br><small>{{ intervals.hard }}</small></button>
-            <button name="quality" value="good" class="btn-good">Bien<br><small>{{ intervals.good }}</small></button>
-            <button name="quality" value="easy" class="btn-easy">Facile<br><small>{{ intervals.easy }}</small></button>
-        </form>
-    </div>
+{% for slug in get_flashed_messages(category_filter=["lecon"]) %}
+<p class="mot-ok">Pas grave, la carte reviendra à la fin. <a href="{{ url_for('lecons.lecon', slug=slug) }}">Revoir la leçon</a></p>
+{% endfor %}
+<p class="stat-line">{{ "Dernière carte" if reste == 1 else "Encore " ~ reste ~ " cartes" }}{% if chapitre %} dans ce chapitre{% endif %}</p>
+<div class="flashcard" id="revision" data-modele="{{ card.modele or '' }}">
+    {% if card.chapter %}<span class="chapter-tag">{{ card.chapter }}</span>{% endif %}
+    <div class="question" data-carte>{{ question }}</div>
+    <div class="answer hidden" data-carte>{{ reponse }}</div>
+    <button type="button" class="reveal-btn">Voir la réponse</button>
+    <form action="{{ url_for('review_card', card_id=card.id) }}" method="POST" class="rating-buttons hidden">
+        {% if chapitre %}<input type="hidden" name="chapitre" value="{{ chapitre }}">{% endif %}
+        <button name="quality" value="again" class="btn-again">Pas réussi<small>à la fin</small></button>
+        <button name="quality" value="hard" class="btn-hard">Moyen<small>{{ intervals.hard }}</small></button>
+        <button name="quality" value="good" class="btn-good">Bien<small>{{ intervals.good }}</small></button>
+        <button name="quality" value="easy" class="btn-easy">Facile<small>{{ intervals.easy }}</small></button>
+    </form>
+    {% if titre_lecon %}<p class="vers-lecon hidden"><a href="{{ url_for('lecons.lecon', slug=card.lecon) }}">Revoir la leçon : {{ titre_lecon }}</a></p>{% endif %}
 </div>
-<script>
-function revealAnswer(cardId) {
-    document.querySelector(`#card-${cardId} .answer`).classList.remove("hidden");
-    document.querySelector(`#card-${cardId} .reveal-btn`).classList.add("hidden");
-    document.getElementById(`ratings-${cardId}`).classList.remove("hidden");
-}
-</script>
 {% endblock %}

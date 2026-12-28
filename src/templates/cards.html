@@ -1,45 +1,20 @@
 {% extends "base.html" %}
+{% block mathlive %}{% endblock %}
+{% block tete %}{% include "_cartes_tete.html" %}{% endblock %}
 {% block content %}
 <h1>Mes cartes</h1>
-
-{% for chapter, cards in grouped.items() %}
-<div class="chapter-section">
-    <button class="chapter-toggle" onclick="toggleChapter({{ loop.index0 }})">
-        <span class="chapter-toggle-icon" id="icon-{{ loop.index0 }}">▸</span>
-        {{ chapter }} <span class="due-badge">{{ cards|length }} carte(s)</span>
-    </button>
-
-    <div class="chapter-grid hidden" id="chapter-{{ loop.index0 }}">
-    {% for card in cards %}
-    <div class="flashcard" id="card-{{ card.id }}">
-        <div class="question">\( {{ card.question }} \)</div>
-        <div class="answer hidden">\( {{ card.answer }} \)</div>
-        <button class="reveal-btn" onclick="revealAnswer({{ card.id }})">Voir la réponse</button>
-
-        <div class="card-actions">
-            <a href="{{ url_for('edit_card', card_id=card.id) }}">Modifier</a>
-            <form action="{{ url_for('delete_card', card_id=card.id) }}" method="POST"
-                  onsubmit="return confirm('Supprimer cette carte ?');">
-                <button type="submit" class="delete-btn">Supprimer</button>
-            </form>
-        </div>
-    </div>
-    {% endfor %}
-    </div>
+<div class="deux-actions">
+    {% if dues %}<a class="a-faire premier" href="{{ url_for('review_cards') }}"><strong>Réviser {{ "ma carte" if dues == 1 else "mes " ~ dues ~ " cartes" }}</strong></a>{% endif %}
+    <a class="a-faire {{ 'premier' if not total }}" href="{{ url_for('add_card') }}"><strong>+ Créer une carte</strong></a>
 </div>
+{% if total and not dues %}<p class="stat-line">Toutes tes cartes sont à jour.</p>{% endif %}
+
+{% for chapitre, cartes, a_faire in chapitres %}
+<details class="chapitre">
+    <summary><span class="chapter-name">{{ chapitre or "Sans chapitre" }}</span>
+        <span class="due-badge {{ 'zero' if not a_faire }}">{{ a_faire ~ " à réviser" if a_faire else cartes|length ~ " carte" ~ ("s" if cartes|length > 1) }}</span></summary>
+    {% if a_faire and chapitre and chapitres|length > 1 %}<p><a class="review-btn" href="{{ url_for('review_chapter', chapter=chapitre) }}">Réviser ce chapitre</a></p>{% endif %}
+    {% for c, question, reponse in cartes %}{% include "_carte.html" %}{% endfor %}
+</details>
 {% endfor %}
-
-<script>
-function toggleChapter(index) {
-    const container = document.getElementById(`chapter-${index}`);
-    const icon = document.getElementById(`icon-${index}`);
-    container.classList.toggle("hidden");
-    icon.textContent = container.classList.contains("hidden") ? "▸" : "▾";
-}
-
-function revealAnswer(cardId) {
-    document.querySelector(`#card-${cardId} .answer`).classList.remove("hidden");
-    document.querySelector(`#card-${cardId} .reveal-btn`).classList.add("hidden");
-}
-</script>
 {% endblock %}

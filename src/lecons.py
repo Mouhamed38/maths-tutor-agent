@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from functools import wraps
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import IntegrityError
 
 from src import mathalea
@@ -20,7 +20,7 @@ from src.models import (db, EntrainementEnCours, EntrainementResultat, FicheCour
 
 bp = Blueprint("lecons", __name__)
 
-NIVEAUX = {"2e": "Seconde", "1e": "Première"}
+NIVEAUX = {"2e": "Seconde", "1e": "Première", "Terminale": "Terminale"}
 
 # Chapitre du cahier (FicheCours.chapitre) -> module de contenu et partie du parcours
 CHAPITRES = {
@@ -161,6 +161,43 @@ def meilleurs_scores(student_id):
     return scores
 
 
+def avancement(student_id, lecons):
+    """({slug: progrès}, leçon conseillée) : la dernière commencée, sinon la première pas terminée."""
+    progres = {p.slug: p for p in LeconProgres.query.filter_by(student_id=student_id)} if student_id else {}
+    par_slug = {l.slug: l for l in lecons}
+    en_cours = [p for p in progres.values() if p.slug in par_slug and p.etape and not p.termine_le]
+    if en_cours:
+        return progres, par_slug[max(en_cours, key=lambda p: p.maj_le).slug]
+    return progres, next((l for l in lecons if not (l.slug in progres and progres[l.slug].termine_le)), None)
+
+
+def lecon_a_continuer(student_id, niveau):
+    """Pour l'accueil : (leçon, déjà commencée ?), ou None quand tout est terminé."""
+    progres, lecon = avancement(student_id, lecons_du_niveau(niveau))
+    if lecon is None:
+        return None
+    return lecon, bool(lecon.slug in progres and progres[lecon.slug].etape)
+
+
+def titre_de_lecon(slug):
+    if not slug:
+        return None
+    lecon = PROGRAMME.get(slug) or db.session.get(FicheCours, slug)
+    return lecon.titre if lecon else None
+
+
+def entrainements_du_niveau(student_id, niveau):
+    """Onglet Exercices : les leçons de la classe qui ont des exercices, et la série laissée en plan."""
+    faits = dict(db.session.query(EntrainementResultat.slug, db.func.count(db.distinct(EntrainementResultat.ref)))
+                 .filter_by(student_id=student_id).group_by(EntrainementResultat.slug).all())
+    lecons = [(l, faits.get(l.slug, 0)) for l in lecons_du_niveau(niveau) if l.capacites]
+    reprise = (EntrainementEnCours.query.filter_by(student_id=student_id)
+               .filter(EntrainementEnCours.slug.in_([l.slug for l, _ in lecons]))
+               .order_by(EntrainementEnCours.maj_le.desc()).first())
+    exercice = db.session.get(MathaleaExercise, reprise.ref) if reprise else None
+    return {"lecons": lecons, "reprise": (reprise, exercice) if exercice else None}
+
+
 def bilan_eleve(student_id):
     """Pour la page prof : leçons commencées et notions à retravailler."""
     fiches = {f.slug: f for f in FicheCours.query.all()} | PROGRAMME
@@ -175,7 +212,7 @@ def bilan_eleve(student_id):
     progres = {p.slug: p for p in LeconProgres.query.filter_by(student_id=student_id)}
     lignes = []
     for slug in sorted((set(progres) | set(posees) | set(total)) & set(fiches),
-                       key=lambda s: (fiches[s].niveau != "2e", fiches[s].numero)):
+                       key=lambda s: (list(NIVEAUX).index(fiches[s].niveau), s not in PROGRAMME, fiches[s].numero)):
         questions = posees[slug] + total[slug]
         reussies = posees[slug] - ratees[slug] + justes[slug]
         taux = round(100 * reussies / questions) if questions else None
@@ -193,30 +230,25 @@ def bilan_eleve(student_id):
 @bp.route("/lecons")
 @connecte
 def parcours():
-    niveau = request.args.get("niveau") or session.get("niveau_lecons", "2e")
+    # La classe de l'élève, sinon le dernier niveau ouvert (professeur) ; les autres restent à un toucher
+    niveau = request.args.get("niveau") or (g.eleve and g.eleve.niveau) or session.get("niveau_lecons", "2e")
     if niveau not in NIVEAUX:
         niveau = "2e"
-    session["niveau_lecons"] = niveau
+    if g.eleve is None:
+        session["niveau_lecons"] = niveau
     sid = session.get("student_id")
-    progres = {p.slug: p for p in LeconProgres.query.filter_by(student_id=sid)} if sid else {}
-    parties, conseillee = {}, None
-    for fiche in lecons_du_niveau(niveau):
-        p = progres.get(fiche.slug)
-        if conseillee is None and not (p and p.termine_le):
-            conseillee = fiche.slug
+    lecons = lecons_du_niveau(niveau)
+    progres, conseillee = avancement(sid, lecons)
+    parties = {}
+    for fiche in lecons:
         if fiche.slug in PROGRAMME:
             partie = fiche.partie
         else:
             partie = CHAPITRES[fiche.chapitre][1]
             if niveau == "1e":
                 partie = f"{AUTOMATISMES} : {partie}"
-        parties.setdefault(partie, []).append((fiche, p))
-    du_niveau = {f.slug for lecons in parties.values() for f, _ in lecons}
-    # Une leçon commencée passe avant la suivante du parcours
-    en_cours = [p for p in progres.values() if p.slug in du_niveau and p.etape and not p.termine_le]
-    if en_cours:
-        conseillee = max(en_cours, key=lambda p: p.maj_le).slug
-    return render_template("lecons.html", niveau=niveau, niveaux=NIVEAUX, parties=parties, conseillee=conseillee,
+        parties.setdefault(partie, []).append((fiche, progres.get(fiche.slug)))
+    return render_template("lecons.html", niveau=niveau, niveaux=NIVEAUX, parties=parties, conseillee=conseillee and conseillee.slug,
                            serie=serie_de_jours(sid) if sid else 0, points=total_points(sid) if sid else 0)
 
 
@@ -237,6 +269,7 @@ def lecon(slug):
         "enregistrer": url_for("lecons.progres", slug=slug) if sid else None,
         "exercices": url_for("lecons.exercices", slug=slug) if exercices_de(fiche) else None,
         "fiche": url_for("lecons.lecon", slug=slug, resume=1) if programme else url_for("fiche_detail", slug=slug),
+        "carte": url_for("add_card" if sid else "teacher_add_card", lecon=slug),
         "slug": slug, "resume": programme and request.args.get("resume") == "1", "parcours": url_for("lecons.parcours", niveau=fiche.niveau),
         "suivante": {"titre": suivante.titre, "url": url_for("lecons.lecon", slug=suivante.slug)} if suivante else None,
         "figure": request.args.get("figure") == "1",  # la figure seule, en coup de pouce pendant un exercice

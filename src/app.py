@@ -4,6 +4,7 @@ import hmac
 import mimetypes
 import os
 import re
+import time
 from datetime import datetime, timedelta
 from functools import wraps
 
@@ -13,7 +14,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from src.storage import save_photo, save_bytes, photo_url
-from flask import Flask, abort, render_template, request, redirect, send_from_directory, url_for, session
+from flask import Flask, abort, flash, g, render_template, request, redirect, send_from_directory, url_for, session
 from sqlalchemy import func, inspect, text
 from werkzeug.utils import secure_filename
 from langchain_mistralai import ChatMistralAI
@@ -21,8 +22,12 @@ from langchain_core.messages import SystemMessage, HumanMessage
 
 from src.models import db, Student, Card, StudentCardState, ReviewLog, Exercise, ExerciseSubmission, MathaleaExercise, FicheCours
 from src import mathalea
+from src import comptes, rappels
+from src.cartes import (MODELES, a_revoir, cartes_et_etats, en_texte, lecon_du_chapitre, prochaine_revision,
+                        supprimer)
 from src.graph import report_app
-from src.lecons import bp as lecons_bp, bilan_eleve, serie_de_jours, total_points
+from src.lecons import (NIVEAUX, bilan_eleve, bp as lecons_bp, enregistrer, entrainements_du_niveau, lecon_a_continuer,
+                        lecons_du_niveau, serie_de_jours, titre_de_lecon, total_points)
 
 app = Flask(__name__)
 
@@ -53,22 +58,38 @@ TEACHER_PASSWORD = os.environ.get("TEACHER_PASSWORD")
 
 db.init_app(app)
 app.register_blueprint(lecons_bp)
+app.register_blueprint(rappels.bp)
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=180)  # l'élève reste connecté sur son téléphone
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
+# Colonnes apparues après la première mise en ligne, table par table
+COLONNES_AJOUTEES = {
+    "exercise_submission": {"annotation_path": "VARCHAR(500)"},
+    "student": {"niveau": "VARCHAR(16)", "code": "VARCHAR(8)", "code_note": "BOOLEAN", "code_essais": "INTEGER",
+                "code_bloque": "TIMESTAMP"},
+    "card": {"modele": "VARCHAR(16)", "lecon": "VARCHAR(32)", "creee_le": "TIMESTAMP"},
+}
+
+
 def ensure_columns():
     """db.create_all() ne modifie jamais une table existante : on ajoute à la main les colonnes
-    apparues après la première mise en ligne (valable pour SQLite et Postgres)."""
-    cols = {c["name"] for c in inspect(db.engine).get_columns("exercise_submission")}
-    if "annotation_path" not in cols:
-        try:
-            with db.engine.begin() as conn:
-                conn.execute(text("ALTER TABLE exercise_submission ADD COLUMN annotation_path VARCHAR(500)"))
-        except Exception:
-            # un autre processus l'a peut-être ajoutée entre-temps : on revérifie avant d'abandonner
-            cols = {c["name"] for c in inspect(db.engine).get_columns("exercise_submission")}
-            if "annotation_path" not in cols:
-                raise
+    manquantes (valable pour SQLite et Postgres)."""
+    def presentes(table):
+        return {c["name"] for c in inspect(db.engine).get_columns(table)}
+
+    for table, colonnes in COLONNES_AJOUTEES.items():
+        deja = presentes(table)
+        for nom, type_sql in colonnes.items():
+            if nom in deja:
+                continue
+            try:
+                with db.engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {nom} {type_sql}"))
+            except Exception:
+                # un autre processus l'a peut-être ajoutée entre-temps : on revérifie avant d'abandonner
+                if nom not in presentes(table):
+                    raise
 
 
 with app.app_context():
@@ -164,13 +185,13 @@ def compute_student_stats(student_id):
 def format_interval(delta):
     minutes = delta.total_seconds() / 60
     if minutes < 60:
-        return f"{int(minutes)} min"
+        return f"{int(minutes)}\u00a0min"
     if minutes < 24 * 60:
-        return f"{int(minutes // 60)} h"
+        return f"{int(minutes // 60)}\u00a0h"
     days = delta.days
     if days < 30:
-        return f"{days} j"
-    return f"{round(days / 30)} mois"
+        return f"{days}\u00a0j"
+    return f"{round(days / 30)}\u00a0mois"
 
 
 def hard_schedule(interval_days):
@@ -227,12 +248,47 @@ def apply_sm2(state, quality):
 
     state.next_review_date = next_review
     state.last_reviewed_at = now
+DUREE_SESSION_PROF = 12 * 3600
+
+
+@app.before_request
+def verifier_session():
+    """L'élève doit encore exister et avoir le même code ; l'accès professeur expire dans la journée."""
+    g.eleve = None
+    if request.endpoint in ("static", "mathalea_fichier"):
+        return
+    if session.get("is_teacher"):
+        depuis = session.setdefault("prof_depuis", int(time.time()))
+        if time.time() - depuis > DUREE_SESSION_PROF:
+            session.pop("is_teacher")
+            session.pop("prof_depuis")
+    if session.get("student_id"):
+        eleve = db.session.get(Student, session["student_id"])
+        if eleve is None or (eleve.code and session.get("code_ok") != comptes.empreinte(eleve, app.config["SECRET_KEY"])):
+            oublier_eleve()
+        else:
+            g.eleve = eleve
+
+
+def oublier_eleve():
+    for cle in ("student_id", "student_name", "code_ok", "dernier_chapitre"):
+        session.pop(cle, None)
+
+
+def eleve_requis(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.eleve is None:
+            return redirect(url_for("home"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
 @app.route("/")
 def home():
-    
-        if "student_id" in session:
-            return redirect(url_for("dashboard"))
-        return render_template("home.html")
+    if g.eleve is not None:
+        return redirect(url_for("dashboard"))
+    return render_template("home.html")
 
 
 @app.route("/login", methods=["POST"])
@@ -244,55 +300,90 @@ def login():
     student = (Student.query.filter_by(full_name=name).first()
                or next((s for s in Student.query.order_by(Student.id)
                         if " ".join(s.full_name.split()).casefold() == name.casefold()), None))
-    if student is None:
-        student = Student(full_name=name, email=f"{name.lower()}@exemple.com")
-        db.session.add(student)
+    if student is not None and student.code:
+        if "code" not in request.form:
+            return render_template("home.html", nom=student.full_name)
+        erreur = comptes.verifier(student, request.form["code"])
+        if erreur:
+            return render_template("home.html", nom=student.full_name, erreur=erreur), 403
+    else:
+        if student is None:
+            student = Student(full_name=name, email=f"{name.lower()}@exemple.com")
+            db.session.add(student)
+        comptes.nouveau_code(student)  # affiché sur l'accueil jusqu'à ce que l'élève l'ait noté
         db.session.commit()
+    session.permanent = True
     session["student_id"] = student.id
     session["student_name"] = student.full_name
+    session["code_ok"] = comptes.empreinte(student, app.config["SECRET_KEY"])
     return redirect(url_for("dashboard"))
 
-@app.route("/dashboard")
-def dashboard():
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-    sid = session["student_id"]
-    now = datetime.utcnow()
 
-    cards_due = 0
-    for card in Card.query.filter_by(student_id=sid).all():
-        state = StudentCardState.query.filter_by(student_id=sid, card_id=card.id).first()
-        if state is None or state.next_review_date <= now:
-            cards_due += 1
+@app.route("/code-note", methods=["POST"])
+@eleve_requis
+def code_note():
+    g.eleve.code_note = True
+    db.session.commit()
+    return redirect(url_for("dashboard"))
 
-    exercises_todo = 0
-    for exo in Exercise.query.filter_by(student_id=sid).all():
-        last_sub = (ExerciseSubmission.query.filter_by(exercise_id=exo.id, student_id=sid)
+
+@app.route("/classe", methods=["POST"])
+@eleve_requis
+def choisir_classe():
+    if request.form.get("niveau") not in NIVEAUX:
+        abort(400)
+    g.eleve.niveau = request.form["niveau"]
+    db.session.commit()
+    return redirect(url_for("dashboard"))
+
+
+def exercice_a_rendre(student_id):
+    """(premier exercice à rendre en photo, nombre d'exercices à rendre)"""
+    a_faire = []
+    for exo in Exercise.query.filter_by(student_id=student_id).order_by(Exercise.id).all():
+        last_sub = (ExerciseSubmission.query.filter_by(exercise_id=exo.id, student_id=student_id)
                     .order_by(ExerciseSubmission.submitted_at.desc()).first())
         if last_sub is None or last_sub.status in ("a_revoir", "petite_erreur"):
-            exercises_todo += 1
+            a_faire.append(exo)
+    return (a_faire[0] if a_faire else None), len(a_faire)
 
-    return render_template("dashboard.html", cards_due=cards_due, exercises_todo=exercises_todo,
-                           serie=serie_de_jours(sid), points=total_points(sid))
+
+@app.route("/dashboard")
+@eleve_requis
+def dashboard():
+    sid = g.eleve.id
+    lignes = cartes_et_etats(sid)
+    return render_template("dashboard.html", cards_due=len(a_revoir(lignes)), nb_cartes=len(lignes),
+                           prochaine=dans_combien(prochaine_revision(lignes)), exercises_todo=exercice_a_rendre(sid)[1],
+                           lecon=lecon_a_continuer(sid, g.eleve.niveau) if g.eleve.niveau else None,
+                           niveaux=NIVEAUX, heures=rappels.HEURES, serie=serie_de_jours(sid), points=total_points(sid))
+
+
+def dans_combien(date):
+    if date is None:
+        return None
+    delai = date - datetime.utcnow()
+    return format_interval(max(delai, timedelta(minutes=1)))
+
+
 @app.route("/review")
+@eleve_requis
 def review_cards():
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-    sid = session["student_id"]
-    now = datetime.utcnow()
+    return page_de_revision()
 
-    due_card, due_state = None, None
-    for card in Card.query.filter_by(student_id=sid).all():
-        state = StudentCardState.query.filter_by(student_id=sid, card_id=card.id).first()
-        if state is None or state.next_review_date <= now:
-            due_card, due_state = card, state
-            break
 
-    if due_card is None:
-        return render_template("review_done.html")
+def page_de_revision(chapitre=None):
+    """La prochaine carte à revoir, dans un chapitre ou dans tous."""
+    lignes = [l for l in cartes_et_etats(g.eleve.id) if chapitre is None or (l[0].chapter or "") == chapitre]
+    file = a_revoir(lignes)
+    if not file:
+        return render_template("review_done.html", chapitre=chapitre, prochaine=dans_combien(prochaine_revision(lignes)),
+                               lecon=lecon_a_continuer(g.eleve.id, g.eleve.niveau) if g.eleve.niveau else None)
+    carte, etat = file[0]
+    question, reponse = en_texte(carte)
+    return render_template("review_card.html", card=carte, question=question, reponse=reponse, reste=len(file),
+                           chapitre=chapitre, intervals=preview_intervals(etat), titre_lecon=titre_de_lecon(carte.lecon))
 
-    intervals = preview_intervals(due_state)
-    return render_template("review_card.html", card=due_card, intervals=intervals)
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
@@ -346,6 +437,7 @@ def teacher_login():
         # compare_digest : comparaison en temps constant, pour ne rien laisser deviner via le temps de réponse
         if TEACHER_PASSWORD and hmac.compare_digest(submitted.encode(), TEACHER_PASSWORD.encode()):
             session["is_teacher"] = True
+            session["prof_depuis"] = int(time.time())
             return redirect(url_for("teacher_dashboard"))
         error = "Mot de passe incorrect."
     return render_template("teacher_login.html", error=error, configured=bool(TEACHER_PASSWORD))
@@ -379,14 +471,33 @@ def teacher_student_detail(student_id):
     stats = compute_student_stats(student_id)
 
     now = datetime.utcnow()
-    late_cards = []
-    for card in Card.query.filter_by(student_id=student_id).all():
-        state = StudentCardState.query.filter_by(student_id=student_id, card_id=card.id).first()
-        if state is None or state.next_review_date <= now:
-            late_cards.append(card)
+    late_cards = apercu(c for c, etat in cartes_et_etats(student_id) if etat is None or etat.next_review_date <= now)
 
     return render_template("teacher_student_detail.html", student=student, stats=stats, late_cards=late_cards,
-                           bilan=bilan_eleve(student_id))
+                           bilan=bilan_eleve(student_id), niveaux=NIVEAUX)
+
+
+@app.route("/teacher/student/<int:student_id>/reglages", methods=["POST"])
+@teacher_required
+def teacher_student_settings(student_id):
+    """Classe de l'élève, et nouveau code (qui déconnecte ses appareils)."""
+    student = db.session.get(Student, student_id) or abort(404)
+    if request.form.get("niveau") in NIVEAUX:
+        student.niveau = request.form["niveau"]
+    if request.form.get("nouveau_code"):
+        comptes.nouveau_code(student)
+    db.session.commit()
+    return redirect(url_for("teacher_student_detail", student_id=student_id))
+
+
+@app.route("/teacher/codes", methods=["POST"])
+@teacher_required
+def teacher_codes():
+    """Donne un code à tous les élèves qui n'en ont pas encore."""
+    for student in Student.query.filter(Student.code.is_(None)):
+        comptes.nouveau_code(student)
+    db.session.commit()
+    return redirect(url_for("teacher_dashboard"))
 
 
 @app.route("/teacher/student/<int:student_id>/report")
@@ -576,7 +687,7 @@ def connexion_requise(view):
 @app.route("/fiches")
 @connexion_requise
 def fiches_liste():
-    niveau = request.args.get("niveau", "2e")
+    niveau = request.args.get("niveau") or (g.eleve.niveau if g.eleve else "2e")
     if niveau not in NIVEAUX_FICHES:
         niveau = "2e"
     fiches = FicheCours.query.filter_by(niveau=niveau).order_by(FicheCours.numero).all()
@@ -602,96 +713,152 @@ def fiche_detail(slug):
                            exercices=exercices)
 
 
+def carte_autorisee(card_id):
+    """La carte, si elle appartient à l'élève connecté ou si c'est le professeur qui la demande."""
+    carte = db.session.get(Card, card_id) or abort(404)
+    if not session.get("is_teacher") and (g.eleve is None or carte.student_id != g.eleve.id):
+        abort(404)
+    return carte
+
+
+def apres_modification(carte):
+    if g.eleve is not None and carte.student_id == g.eleve.id:
+        return redirect(url_for("cards_list"))
+    return redirect(url_for("teacher_add_card", eleve=carte.student_id))
+
+
+def apercu(cartes):
+    return [(c, *en_texte(c)) for c in cartes]
+
+
 @app.route("/cards")
+@app.route("/chapters", endpoint="chapters_list")
+@eleve_requis
 def cards_list():
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-    sid = session["student_id"]
-    all_cards = Card.query.filter_by(student_id=sid).all()
+    lignes = cartes_et_etats(g.eleve.id)
+    dues = {c.id for c, _ in a_revoir(lignes)}
+    chapitres = {}
+    for carte, _ in lignes:
+        chapitres.setdefault(carte.chapter or "", []).append(carte)
+    chapitres = [(nom, apercu(cartes), sum(c.id in dues for c in cartes)) for nom, cartes in chapitres.items()]
+    chapitres.sort(key=lambda c: -c[2])
+    return render_template("cards.html", chapitres=chapitres, dues=len(dues), total=len(lignes))
 
-    grouped = {}
-    for card in all_cards:
-        grouped.setdefault(card.chapter, []).append(card)
-
-    return render_template("cards.html", grouped=grouped)
 
 @app.route("/cards/<int:card_id>/delete", methods=["POST"])
 def delete_card(card_id):
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-    card = Card.query.get_or_404(card_id)
-    if card.student_id != session["student_id"]:
-        return redirect(url_for("cards_list"))
+    carte = carte_autorisee(card_id)
+    reponse = apres_modification(carte)
+    supprimer(carte)
+    return reponse
 
-    StudentCardState.query.filter_by(card_id=card_id).delete()
-    ReviewLog.query.filter_by(card_id=card_id).delete()
-    db.session.delete(card)
-    db.session.commit()
-    return redirect(url_for("cards_list"))
+
+def lire_carte(niveau):
+    """Champs d'une carte envoyés par le formulaire. Une carte vide est refusée."""
+    question, reponse = (request.form.get(c, "").strip() for c in ("question", "answer"))
+    if not question or not reponse:
+        abort(400, "Il manque la question ou la réponse.")
+    chapitre = " ".join(request.form.get("chapter", "").split())[:255]
+    modele = request.form.get("modele")
+    return {"question": question, "answer": reponse, "chapter": chapitre,
+            "modele": modele if modele in MODELES else None,
+            "lecon": lecon_du_chapitre(chapitre, request.form.get("lecon"), niveau)}
+
+
+def chapitres_proposes(student_ids, niveau):
+    """Chapitres déjà utilisés, puis titres des leçons de la classe."""
+    deja = [c for (c,) in db.session.query(Card.chapter).filter(Card.student_id.in_(student_ids)).distinct() if c]
+    titres = [l.titre for l in lecons_du_niveau(niveau)] if niveau else []
+    return list(dict.fromkeys(deja + titres))
+
+
+def page_creation(proprietaires, niveau, **contexte):
+    """L'écran de création : il reste ouvert et garde le chapitre d'une carte à la suivante."""
+    slug = request.args.get("lecon", "")
+    titre = titre_de_lecon(slug)
+    recentes = (Card.query.filter(Card.student_id.in_(proprietaires), Card.creee_le > datetime.utcnow() - timedelta(hours=3))
+                .order_by(Card.id.desc()).limit(20).all())
+    return render_template("carte_formulaire.html", chapitre=titre or session.get("dernier_chapitre", ""),
+                           question=request.args.get("q", "")[:2000], reponse=request.args.get("r", "")[:2000], modele="formule",
+                           lecon=slug if titre else "", titre_lecon=titre, recentes=apercu(recentes),
+                           chapters=chapitres_proposes(proprietaires, niveau), **contexte)
+
+
 @app.route("/cards/new", methods=["GET", "POST"])
+@eleve_requis
 def add_card():
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-
     if request.method == "POST":
-        card = Card(
-            student_id=session["student_id"],
-            question=request.form["question"],
-            answer=request.form["answer"],
-            chapter=request.form.get("chapter"),
-        )
-        db.session.add(card)
+        champs = lire_carte(g.eleve.niveau)
+        db.session.add(Card(student_id=g.eleve.id, **champs))
         db.session.commit()
-        return redirect(url_for("cards_list"))
+        session["dernier_chapitre"] = champs["chapter"]
+        flash("Carte ajoutée.")
+        return redirect(url_for("add_card", lecon=request.form.get("lecon") or None))
+    return page_creation([g.eleve.id], g.eleve.niveau)
 
-    chapters = [c[0] for c in db.session.query(Card.chapter)
-                .filter_by(student_id=session["student_id"]).distinct().all()]
-    return render_template("add_card.html", chapters=chapters)
+
+@app.route("/teacher/cards/new", methods=["GET", "POST"])
+@teacher_required
+def teacher_add_card():
+    """Le professeur prépare des cartes pour un ou plusieurs élèves."""
+    eleves = Student.query.order_by(Student.full_name).all()
+    choisis = [e for e in eleves if str(e.id) in request.values.getlist("eleve")]
+    if request.method == "POST":
+        if not choisis:
+            abort(400, "Choisis au moins un élève.")
+        for e in choisis:
+            db.session.add(Card(student_id=e.id, **lire_carte(e.niveau)))
+        db.session.commit()
+        session["dernier_chapitre"] = " ".join(request.form.get("chapter", "").split())[:255]
+        flash("Carte ajoutée pour " + ", ".join(e.full_name for e in choisis) + ".")
+        return redirect(url_for("teacher_add_card", eleve=[e.id for e in choisis], lecon=request.form.get("lecon") or None))
+    return page_creation([e.id for e in choisis], choisis[0].niveau if choisis else None,
+                         eleves=eleves, choisis=[e.id for e in choisis])
 
 
 @app.route("/cards/<int:card_id>/edit", methods=["GET", "POST"])
 def edit_card(card_id):
-    card = Card.query.get_or_404(card_id)
-    if card.student_id != session.get("student_id"):
-        return redirect(url_for("cards_list"))
-
+    carte = carte_autorisee(card_id)
+    proprietaire = db.session.get(Student, carte.student_id)
     if request.method == "POST":
-        card.question = request.form["question"]
-        card.answer = request.form["answer"]
-        card.chapter = request.form.get("chapter")
+        for nom, valeur in lire_carte(proprietaire.niveau).items():
+            setattr(carte, nom, valeur)
         db.session.commit()
-        return redirect(url_for("cards_list"))
-
-    chapters = [c[0] for c in db.session.query(Card.chapter)
-                .filter_by(student_id=session["student_id"]).distinct().all()]
-    return render_template("edit_card.html", card=card, chapters=chapters)
+        return apres_modification(carte)
+    question, reponse = en_texte(carte)
+    return render_template("carte_formulaire.html", carte=carte, chapitre=carte.chapter or "", question=question,
+                           reponse=reponse, modele=carte.modele or "formule", lecon=carte.lecon or "", titre_lecon=None,
+                           recentes=[], chapters=chapitres_proposes([proprietaire.id], proprietaire.niveau))
 
 
 @app.route("/cards/<int:card_id>/review", methods=["POST"])
+@eleve_requis
 def review_card(card_id):
-    quality = request.form["quality"]
-    card = Card.query.get_or_404(card_id)
-    if card.student_id != session.get("student_id"):
-        return redirect(url_for("dashboard"))
+    quality = request.form.get("quality")
+    if quality not in ("again", "hard", "good", "easy"):
+        abort(400)
+    card = db.session.get(Card, card_id) or abort(404)
+    if card.student_id != g.eleve.id:
+        abort(404)
 
-    state = StudentCardState.query.filter_by(
-        student_id=session["student_id"], card_id=card_id
-    ).first()
+    state = StudentCardState.query.filter_by(student_id=g.eleve.id, card_id=card_id).first()
     if state is None:
-        state = StudentCardState(
-            student_id=session["student_id"], card_id=card_id,
-            ease_factor=2.5, interval_days=0, repetitions=0,
-        )
+        state = StudentCardState(student_id=g.eleve.id, card_id=card_id, ease_factor=2.5, interval_days=0, repetitions=0)
         db.session.add(state)
 
     apply_sm2(state, quality)
-    db.session.add(ReviewLog(student_id=session["student_id"], card_id=card_id, quality=quality))
-    db.session.commit()
+    db.session.add(ReviewLog(student_id=g.eleve.id, card_id=card_id, quality=quality))
+    enregistrer(g.eleve.id)  # réviser compte aussi pour la série de jours
+    if quality == "again" and titre_de_lecon(card.lecon):
+        flash(card.lecon, "lecon")
+    if "chapitre" in request.form:
+        return redirect(url_for("review_chapter", chapter=request.form["chapitre"]))
     return redirect(url_for("review_cards"))
+
+
 @app.route("/exercises/new", methods=["GET", "POST"])
+@eleve_requis
 def add_exercise():
-    if "student_id" not in session:
-        return redirect(url_for("home"))
     if request.method == "POST":
         exo = Exercise(
             student_id=session["student_id"],
@@ -706,29 +873,16 @@ def add_exercise():
 
 
 @app.route("/exercises")
+@eleve_requis
 def review_exercises():
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-    sid = session["student_id"]
+    a_rendre, nombre = exercice_a_rendre(g.eleve.id)
+    return render_template("exercices.html", exercise=a_rendre, nombre=nombre, corrected=correction_view(g.eleve.id),
+                           entrainements=entrainements_du_niveau(g.eleve.id, g.eleve.niveau) if g.eleve.niveau else None)
 
-    next_exo = None
-    for exo in Exercise.query.filter_by(student_id=sid).all():
-        sub = (ExerciseSubmission.query.filter_by(exercise_id=exo.id, student_id=sid)
-               .order_by(ExerciseSubmission.submitted_at.desc()).first())
-        if sub is None or sub.status in ("a_revoir", "petite_erreur"):
-            next_exo = exo
-            break
-
-    corrected = correction_view(sid)
-    if next_exo is None:
-        return render_template("exercises_done.html", corrected=corrected)
-    return render_template("exercise_page.html", exercise=next_exo, corrected=corrected)
 
 @app.route("/exercises/<int:exercise_id>/submit", methods=["POST"])
+@eleve_requis
 def submit_exercise(exercise_id):
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-
     exercise = Exercise.query.get_or_404(exercise_id)
     if exercise.student_id != session["student_id"]:
         return redirect(url_for("review_exercises"))
@@ -748,57 +902,25 @@ def submit_exercise(exercise_id):
     return redirect(url_for("review_exercises"))
 
 
-@app.route("/chapters")
-def chapters_list():
-    if "student_id" not in session:
-        return redirect(url_for("home"))
-
-    chapters = [c[0] for c in db.session.query(Card.chapter)
-                .filter_by(student_id=session["student_id"]).distinct().all()]
-    now = datetime.utcnow()
-
-    due_counts = {}
-    for chapter in chapters:
-        cards = Card.query.filter_by(chapter=chapter, student_id=session["student_id"]).all()
-        due = 0
-        for card in cards:
-            state = StudentCardState.query.filter_by(
-                student_id=session["student_id"], card_id=card.id
-            ).first()
-            if state is None or state.next_review_date <= now:
-                due += 1
-        due_counts[chapter] = due
-
-    return render_template("chapters.html", due_counts=due_counts)
-
-
-@app.route("/chapters/<chapter>/review")
+@app.route("/chapters/<path:chapter>/review")
+@eleve_requis
 def review_chapter(chapter):
-    if "student_id" not in session:
-        return redirect(url_for("home"))
+    return page_de_revision(chapter)
 
-    now = datetime.utcnow()
-    cards = Card.query.filter_by(chapter=chapter, student_id=session["student_id"]).all()
 
-    due_card = None
-    due_state = None
-    for card in cards:
-        state = StudentCardState.query.filter_by(
-            student_id=session["student_id"], card_id=card.id
-        ).first()
-        if state is None or state.next_review_date <= now:
-            due_card = card
-            due_state = state
-            break
-
-    if due_card is None:
-        return render_template("review_done.html", chapter=chapter)
-
-    intervals = preview_intervals(due_state)
-    return render_template("review_card.html", card=due_card, chapter=chapter, intervals=intervals)
 @app.route("/logout")
 def logout():
-    session.pop("student_id", None)
+    oublier_eleve()
     return redirect(url_for("home"))
+
+
+@app.route("/sw.js")
+def service_worker():
+    """À la racine : un service worker ne couvre que les pages de son dossier."""
+    reponse = send_from_directory(app.static_folder, "appli/sw.js", mimetype="text/javascript")
+    reponse.headers["Cache-Control"] = "no-cache"
+    return reponse
+
+
 if __name__ == "__main__":
     app.run(debug=True)

@@ -1,15 +1,26 @@
 {% extends "base.html" %}
+{% block mathlive %}{% endblock %}
 {% block content %}
 <div class="hero">
     <div class="hero-badge">✎ Révision de maths</div>
     <h1 class="hero-title">Garde le rythme entre deux cours.</h1>
-    <p class="hero-subtitle">Des cartes de révision, des rappels espacés, et un suivi de tes chapitres — tout au même endroit.</p>
+    <p class="hero-subtitle">Tes cartes de révision, des leçons à manipuler et des exercices, tout au même endroit.</p>
 
     <form class="form-card hero-form" action="{{ url_for('login') }}" method="POST">
-        <label>Ton prénom
-            <input type="text" name="full_name" placeholder="Ex : Léa" required>
+        {% if nom %}
+        <input type="hidden" name="full_name" value="{{ nom }}">
+        {% if erreur %}<p class="alert-banner" role="alert">{{ erreur }}</p>{% endif %}
+        <label>{{ nom }}, ton code à 4 chiffres
+            <input type="text" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="saisie-code" required autofocus>
         </label>
-        <button type="submit">Accéder à mes cartes</button>
+        <button type="submit">Entrer</button>
+        <a href="{{ url_for('home') }}">Ce n'est pas moi</a>
+        {% else %}
+        <label>Ton prénom
+            <input type="text" name="full_name" placeholder="Ex : Léa" autocomplete="given-name" required>
+        </label>
+        <button type="submit">Entrer</button>
+        {% endif %}
     </form>
 </div>
 {% endblock %}

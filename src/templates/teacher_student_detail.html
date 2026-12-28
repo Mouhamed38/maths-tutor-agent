@@ -1,9 +1,16 @@
 {% extends "base.html" %}
+{% block tete %}{% include "_cartes_tete.html" %}<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">
 <h1>{{ student.full_name }}</h1>
 
 <a class="review-btn" href="{{ url_for('generate_report', student_id=student.id) }}">Générer le rapport de la semaine</a>
+<a class="review-btn" href="{{ url_for('teacher_add_card', eleve=student.id) }}">+ Créer des cartes</a>
+
+<form action="{{ url_for('teacher_student_settings', student_id=student.id) }}" method="POST" class="bloc reglage">
+    <label>Classe <select name="niveau" onchange="this.form.submit()"><option value="">à choisir</option>{% for code, nom in niveaux.items() %}<option value="{{ code }}" {{ 'selected' if student.niveau == code }}>{{ nom }}</option>{% endfor %}</select></label>
+    <span>Code : <strong>{{ student.code or "aucun" }}</strong>
+    <button name="nouveau_code" value="1" class="secondaire" onclick="return confirm('Ses appareils seront déconnectés et devront entrer le nouveau code. Continuer ?')">Nouveau code</button></span>
+</form>
 
 <div class="teacher-card" style="margin-bottom:20px;">
     <div class="stat-line">
@@ -50,14 +57,8 @@
 
 <h1>Cartes en retard</h1>
 {% if late_cards %}
-<div class="chapter-grid">
-{% for card in late_cards %}
-    <div class="chapter-card">
-        <div>{{ card.question }}</div>
-        <span class="chapter-tag">{{ card.chapter }}</span>
-    </div>
-{% endfor %}
-</div>
+{% set montrer_chapitre = true %}
+{% for c, question, reponse in late_cards %}{% include "_carte.html" %}{% endfor %}
 {% else %}<p>Aucune carte en retard 🎉</p>{% endif %}
 
 <a href="{{ url_for('teacher_dashboard') }}">← Retour au suivi</a>

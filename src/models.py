@@ -7,6 +7,11 @@ class Student(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(255), unique=True, nullable=False)
     full_name = db.Column(db.String(255))
+    niveau = db.Column(db.String(16))  # classe choisie par l'élève : 2e, 1e, Terminale
+    code = db.Column(db.String(8))  # code personnel à 4 chiffres ; lisible par le prof, qui le redonne en cas d'oubli
+    code_note = db.Column(db.Boolean)  # l'élève a dit qu'il l'avait noté : on ne l'affiche plus
+    code_essais = db.Column(db.Integer)
+    code_bloque = db.Column(db.DateTime)  # après trop d'essais, pas de connexion avant cette heure
 
 class Card(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -14,6 +19,9 @@ class Card(db.Model):
     question = db.Column(db.Text, nullable=False)
     answer = db.Column(db.Text, nullable=False)
     chapter = db.Column(db.String(255))
+    modele = db.Column(db.String(16))  # formule, methode ; vide pour les anciennes cartes, en LaTeX pur
+    lecon = db.Column(db.String(32))  # slug de la leçon à revoir quand la carte est ratée
+    creee_le = db.Column(db.DateTime, default=datetime.utcnow)
 
 class StudentCardState(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -139,3 +147,22 @@ class JourActif(db.Model):
     __tablename__ = "jour_actif"
     student_id = db.Column(db.Integer, db.ForeignKey("student.id"), primary_key=True)
     jour = db.Column(db.Date, primary_key=True)
+
+
+class AbonnementRappel(db.Model):
+    """Un appareil d'élève qui a accepté le rappel du soir."""
+    __tablename__ = "abonnement_rappel"
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), nullable=False, index=True)
+    endpoint = db.Column(db.Text, nullable=False, unique=True)
+    p256dh = db.Column(db.String(128), nullable=False)
+    auth = db.Column(db.String(64), nullable=False)
+    heure = db.Column(db.Integer, nullable=False)  # heure de Paris
+    dernier_envoi = db.Column(db.Date)
+
+
+class Reglage(db.Model):
+    """Réglages internes du site, créés tout seuls (clé des notifications)."""
+    __tablename__ = "reglage"
+    cle = db.Column(db.String(64), primary_key=True)
+    valeur = db.Column(db.Text, nullable=False)
