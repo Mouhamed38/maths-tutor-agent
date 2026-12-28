@@ -8,7 +8,11 @@
 {% if not moteur %}
 <div class="alert-banner">Les exercices ne sont pas encore installés. Lancer <code>python -m src.mathalea</code>.</div>
 {% endif %}
-{% for (code, libelle), exercices in groupes.items() %}
+{% if reprendre %}
+{% set r = en_cours.get(reprendre.ref) %}
+<p><a class="review-btn" href="{{ url_for('lecons.entrainement', slug=fiche.slug, ref=reprendre.ref) }}">Continuer : {{ reprendre.titre|latex_inline }}{% if r and r.position < r.questions %} (question {{ r.position + 1 }} sur {{ r.questions }}){% endif %}</a></p>
+{% endif %}
+{% for libelle, exercices in groupes.items() %}
 <h2 class="chapter-section-title">{{ libelle|latex_inline }}</h2>
 <ol class="parcours">
     {% for e in exercices %}
@@ -16,7 +20,7 @@
     <li class="{{ 'finie' if score is not none and score >= 0.8 }}">
         <a href="{{ url_for('lecons.entrainement', slug=fiche.slug, ref=e.ref) }}">
             <span class="rond" aria-hidden="true">{{ "✓" if score is not none and score >= 0.8 else loop.index }}</span>
-            <span class="nom">{{ e.titre|latex_inline }}{% if score is not none %}<small>Meilleur score : {{ (100 * score)|round|int }} %</small>{% endif %}</span>
+            <span class="nom">{{ e.titre|latex_inline }}{% if e.ref in en_cours %}<small>En cours</small>{% elif score is not none %}<small>Meilleur score : {{ (100 * score)|round|int }} %</small>{% endif %}</span>
         </a>
     </li>
     {% endfor %}

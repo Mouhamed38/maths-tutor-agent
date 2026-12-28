@@ -7,8 +7,16 @@ const D = JSON.parse(document.getElementById("donnees").textContent);
 const racine = document.getElementById("lecon");
 
 let file = Promise.resolve(); // les envois partent l'un après l'autre, dans l'ordre
+// Le professeur n'a pas de compte élève : sa position reste dans son navigateur
+const cle = `essai-prof:${D.slug}`;
+const local = () => { try { return JSON.parse(localStorage.getItem(cle)) || { depart: 0, acquis: [] }; } catch { return { depart: 0, acquis: [] }; } };
+const noterIci = (d) => {
+  const l = local(); l.depart = d.fin ? 0 : d.suivante;
+  if (d.fin) l.acquis = []; else if (d.question) l.acquis = [...l.acquis.filter((a) => a.etape !== d.etape), { etape: d.etape, premier: d.premier, points: d.points }];
+  try { localStorage.setItem(cle, JSON.stringify(l)); } catch { /* stockage refusé : tant pis pour la reprise */ }
+};
 const enregistre = (d) => {
-  if (!D.enregistrer) return;
+  if (!D.enregistrer) { if (!D.figure) noterIci(d); return; }
   file = file.then(() => fetch(D.enregistrer, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d), keepalive: true }))
     .then((r) => { if (!r.ok) throw new Error(r.status); document.getElementById("hors-ligne")?.remove(); })
     .catch(() => { if (!document.getElementById("hors-ligne")) document.body.prepend(h("p", { id: "hors-ligne", class: "alert-banner", role: "status" }, "Ta progression n'est pas enregistrée : vérifie ta connexion.")); });
@@ -18,10 +26,11 @@ const lien = (texte, url, classe) => h("a", { class: classe, href: url }, texte)
 
 try {
   const L = await import(`./contenu/${D.module}.js`);
-  if (D.figure) {
-    document.body.classList.add("figure-seule");
+  if (D.figure || D.resume) {
+    if (D.figure) document.body.classList.add("figure-seule");
     const boite = h("div", { class: "l-figure" });
     racine.replaceChildren(h("section", { class: "l-carte-etape" }, boite, h("ul", { class: "l-retenir", html: L.retenir.map((t) => `<li>${rendu(t)}</li>`).join("") })));
+    if (D.resume) racine.append(lien("Faire la leçon", D.fiche.split("?")[0], "l-action l-vers-lecon"));
     creer(L.labo[0], boite, L.labo[1]);
   } else {
     const etapes = [...L.etapes, ...(D.niveau === "1e" ? L.defi : [])];
@@ -38,7 +47,12 @@ try {
           h("button", { type: "button", class: "l-lien", onclick: () => lancer(0) }, "Refaire la leçon"),
           lien("Retour aux leçons", D.parcours, "l-lien"))),
     });
-    if (D.depart < etapes.length) lancer(D.depart, D.acquis); else lancer(0);
+    const { depart, acquis } = D.enregistrer ? D : local();
+    if (depart > 0 && depart < etapes.length) {
+      lancer(depart, acquis.filter((a) => a.etape < depart));
+      const mot = h("p", { class: "l-reprise" }, h("span", {}, "Tu reprends là où tu t'étais arrêté."), h("button", { type: "button", onclick: () => { mot.remove(); lancer(0); } }, "Recommencer"));
+      racine.before(mot); racine.addEventListener("click", (e) => { if (e.target.closest(".l-action")) mot.remove(); });
+    } else lancer(0);
   }
 } catch (erreur) {
   console.error(erreur);

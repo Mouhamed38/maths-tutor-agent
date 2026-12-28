@@ -32,6 +32,11 @@
 .fig-lecture { text-align: center; margin-top: 10px; min-height: 2.4em; font-size: 1.03em; overflow-x: auto; overflow-y: hidden; }
 .curseur { display: grid; grid-template-columns: minmax(90px, auto) 1fr minmax(56px, auto); align-items: center; gap: 12px; margin: 8px 0; font-size: .93em; }
 .curseur input { width: 100%; min-width: 0; accent-color: var(--accent); height: 28px; } .curseur output { font-weight: 700; text-align: right; }
+.l-vers-lecon { display: block; margin-top: 28px; text-align: center; }
+.colle { white-space: nowrap; }
+.fig-code { font-family: ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; background: var(--bg); border-radius: 12px; padding: 10px 0; font-size: .95em; line-height: 1.7; } .fig-code div { padding: 0 14px; } .fig-code .ici { background: var(--accent-soft); box-shadow: inset 4px 0 var(--accent); }
+.fig-etat { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; min-height: 34px; } .fig-etat span { font-family: ui-monospace, Consolas, monospace; font-size: .92em; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; } .fig-etat .sortie { border-color: var(--good); color: var(--good); }
+.l-reprise { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--accent-soft); border-radius: 12px; padding: 8px 14px; margin-bottom: 12px; font-size: .92em; } .l-reprise button { font: inherit; font-weight: 600; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 6px; }
 .fig-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; justify-content: center; }
 .fig-boutons button, .l-carte, .l-choix button, .l-paires button { font: inherit; color: var(--ink); background: var(--paper-alt); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
 .fig-boutons button { font-size: .9em; } .fig-boutons [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }

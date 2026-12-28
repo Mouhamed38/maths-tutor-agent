@@ -12,12 +12,12 @@
     <header class="l-entete">
         <a href="{{ donnees.parcours }}" class="l-quitter" aria-label="Quitter la leçon">✕</a>
         <h1>{{ fiche.titre }}</h1>
-        <a href="{{ donnees.fiche }}" class="l-fiche">Fiche</a>
+        <a href="{{ donnees.fiche }}" class="l-fiche">{{ 'Résumé' if programme else 'Fiche' }}</a>
     </header>
     <main id="lecon"><p>Chargement de la leçon…</p></main>
-    <p class="credit">Leçon adaptée du cahier d'automatismes de {{ niveau_nom }} de
+    {% if not programme %}<p class="credit">Leçon adaptée du cahier d'automatismes de {{ niveau_nom }} de
         <a href="https://coopmaths.fr/automatismes/" target="_blank" rel="noopener">Coopmaths</a> (<a href="{{ fiche.source }}" target="_blank" rel="noopener">source</a>),
-        partagée sous la même licence, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+        partagée sous la même licence, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>{% endif %}
     <script type="application/json" id="donnees">{{ donnees|tojson }}</script>
     <script type="module" src="{{ url_for('static', filename='lecons/page.js') }}"></script>
 </body>

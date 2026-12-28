@@ -24,7 +24,8 @@ F.grille = (x, p) => {
   };
 };
 
-/** Deux droites graduées liées par un coefficient : y = k x. s.x, s.k */
+/** Deux droites graduées liées par un coefficient : y = k x. s.x, s.k
+ * Le point ne s'arrête que sur les graduations (p.grad) : la réponse se lit toujours sur un trait. */
 F.doubleDroite = (x, p) => {
   x.defaut({ x: p.min || 0, k: p.k || 1 });
   const sc = x.scene(360, 150), M = p.max, X = (v) => 30 + 300 * v / M;
@@ -35,12 +36,13 @@ F.doubleDroite = (x, p) => {
       sc.seg(20, y, 345, y, c); sc.txt(20, y === 45 ? 16 : 144, nom, c, { "text-anchor": "start" });
       for (let g = 0; g <= M + 1e-9; g += p.grad || 1) {
         sc.seg(X(g), y - 5, X(g), y + 5, c);
-        sc.txt(X(g), y === 45 ? y - 10 : y + 20, fr(g * f), C.doux, { "font-size": 10 });
+        const ici = Math.abs(g - v) < 1e-9;
+        sc.txt(X(g), y === 45 ? y - 13 : y + 21, fr(g * f), ici ? c : C.doux, { "font-size": ici ? 13 : 10, "font-weight": ici ? 700 : 400 });
       }
     }
     sc.seg(X(v), 45, X(v), 110, C.orange, { "stroke-dasharray": "4 4" });
     sc.rond(X(v), 110, 6, C.vert);
-    sc.poignee("curseur", X(v), 45, (a) => { x.s.x = borne(arrondi((a - 30) / 300 * M, p.pas || 1), 0, M); x.touche(); }, { pas: 300 / M * (p.pas || 1) });
+    sc.poignee("curseur", X(v), 45, (a) => { x.s.x = borne(arrondi((a - 30) / 300 * M, p.grad || 1), 0, M); x.touche(); }, { pas: 300 / M * (p.grad || 1) });
     if (!p.lecture) x.lire(`$${fr(v)}${p.u1 || ""} \\;\\xrightarrow{\\times ${fr(k)}}\\; \\mathbf{${fr(v * k)}}${p.u2 || ""}$`);
   };
 };
@@ -343,11 +345,12 @@ F.balance = (x, p) => {
 
 /** Barres d'un problème : longueurs qui dépendent de x, à égaler à un total. s.x */
 F.barres = (x, p) => {
-  x.defaut({ x: p.min || 0 }); const lignes = p.lignes, sc = x.scene(360, 42 * lignes.length + 10);
+  x.defaut({ x: p.min || 0 }); const lignes = p.lignes, sc = x.scene(360, 42 * lignes.length + (p.grad ? 36 : 10));
   x.curseur("x", { nom: p.nomX || "$x$", min: p.min || 0, max: p.max, pas: p.pas || 1, fmt: (v) => fr(v) + (p.u ? " " + p.u : "") });
   x.dessine = () => {
     const tot = lignes.map((l) => l.morceaux.map((m) => ({ nom: m[0], v: typeof m[1] === "function" ? m[1](x.s.x) : m[1] })));
-    const ech = 270 / p.echelle;
+    const ech = 270 / p.echelle, bas = 42 * lignes.length + 14;
+    if (p.grad) for (let v = 0; v <= p.echelle; v += p.grad) { sc.seg(75 + v * ech, 6, 75 + v * ech, bas, C.trait, { "stroke-width": 1 }); sc.txt(75 + v * ech, bas + 14, fr(v), C.doux, { "font-size": 9 }); }
     tot.forEach((l, i) => {
       let u = 75; sc.txt(68, 32 + 42 * i, lignes[i].nom, C.doux, { "text-anchor": "end", "font-size": 11 });
       l.forEach((m, j) => { const w = Math.max(0, m.v * ech); sc.rect(u, 12 + 42 * i, w, 30, COULEURS[(i + j) % 5], { rx: 4, opacity: .85 }); if (w > 26) sc.txt(u + w / 2, 32 + 42 * i, w > 64 && m.nom ? `${m.nom} = ${fr(m.v)}` : fr(m.v), "#0b0d17", { "font-size": 11, "font-weight": 700 }); u += w; });
@@ -375,8 +378,16 @@ F.repere = (x, p) => {
     bande: (a, b, col = C.vert) => sc.rect(X(Math.max(a, x0)), Y(0) - 4, X(Math.min(b, x1)) - X(Math.max(a, x0)), 8, col, { opacity: .8, rx: 3 }),
     poly: (pts, col, plus) => sc.poly(pts.map(([a, b]) => [X(a), Y(b)]), col, plus), X, Y, sc,
   };
-  const pas = p.pas || 1, g = p.grad || 1, gy = p.gradY || g;
+  // Un trait chiffré par unité dès qu'il y a la place : toute réponse entière se lit sur une graduation
+  const serre = (e, long, etendue) => (e === 2 && long / etendue >= 13 ? 1 : e);
+  const pas = p.pas || 1, g = serre(p.grad || 1, W / 1.3, x1 - x0), gy = serre(p.gradY || p.grad || 1, H, y1 - y0);
+  x.grad = { x: g, y: gy };
+  // Point plus fin que le quadrillage : petits traits intermédiaires, pour qu'il tombe toujours sur une graduation
+  const mobiles = (p.points || []).filter((q) => !q.fixe), fin = (l, e) => Math.min(e, ...l);
+  const px = fin(mobiles.filter((q) => q.axe !== "y").map((q) => q.pas || pas), g), py = fin(mobiles.filter((q) => q.axe !== "x" && !q.sur).map((q) => q.pasY || q.pas || pas), gy);
   x.dessine = () => {
+    if (px < g) for (let v = Math.ceil(x0 / px) * px; v <= x1; v += px) sc.seg(X(v), Y(0) - 4, X(v), Y(0) + 4, C.trait, { "stroke-width": 1.2 });
+    if (py < gy) for (let v = Math.ceil(y0 / py) * py; v <= y1; v += py) sc.seg(X(0) - 4, Y(v), X(0) + 4, Y(v), C.trait, { "stroke-width": 1.2 });
     for (let v = Math.ceil(x0 / g) * g; v <= x1; v += g) { sc.seg(X(v), 0, X(v), H, v ? "#1f2338" : C.doux, { "stroke-width": v ? 1 : 1.5 }); if (v && v > x0 && v < x1) sc.txt(X(v), borne(Y(0) + 13, 12, H - 3), fr(v), C.doux, { "font-size": 9 }); }
     for (let v = Math.ceil(y0 / gy) * gy; v <= y1; v += gy) { sc.seg(0, Y(v), W, Y(v), v ? "#1f2338" : C.doux, { "stroke-width": v ? 1 : 1.5 }); if (v && v > y0 && v < y1) sc.txt(borne(X(0) - 9, 9, W - 9), Y(v) + 3, fr(v), C.doux, { "font-size": 9 }); }
     p.avant?.(d, x.s);
@@ -386,7 +397,7 @@ F.repere = (x, p) => {
       const P = x.s[q.nom]; if (q.sur) P.y = q.sur(P.x, x.s);
       if (q.fixe) { d.pt(P.x, P.y, q.nom, q.c); continue; }
       sc.poignee(q.nom, X(P.x), Y(P.y), (u, v) => {
-        const nx = arrondi(x0 + u / W * (x1 - x0), q.pas || pas), ny = arrondi(y1 - v / H * (y1 - y0), q.pas || pas), dom = q.dom || p.x;
+        const nx = arrondi(x0 + u / W * (x1 - x0), q.pas || pas), ny = arrondi(y1 - v / H * (y1 - y0), q.pasY || q.pas || pas), dom = q.dom || p.x;
         x.s[q.nom] = { x: q.axe === "y" ? P.x : borne(nx, dom[0], dom[1]), y: q.axe === "x" ? P.y : borne(ny, y0, y1) }; x.touche();
       }, { c: q.c || C.orange, nom: q.nom, pas: W / (x1 - x0) * (q.pas || pas) });
       sc.txt(borne(X(P.x) + 13, 10, W - 12), borne(Y(P.y) - 12, 12, H), q.etiq ?? q.nom, q.c || C.orange, { "font-weight": 700 });
@@ -403,7 +414,7 @@ F.points = (x, p) => {
   x.dessine = () => {
     const v = x.s.v, tri = [...v].sort((a, b) => a - b), I = indicateurs(tri);
     sc.seg(12, 95, 350, 95, C.doux);
-    for (let i = min; i <= max; i += p.grad || 1) { sc.seg(X(i), 92, X(i), 98, C.doux); sc.txt(X(i), 146, fr(i), C.doux, { "font-size": 9 }); }
+    for (let i = min; i <= max; i += p.grad || p.pas || 1) { sc.seg(X(i), 92, X(i), 98, C.doux); sc.txt(X(i), 146, fr(i), C.doux, { "font-size": 9 }); }
     if (montre.includes("ecart")) sc.rect(X(I.moyenne - I.sigma), 20, X(I.moyenne + I.sigma) - X(I.moyenne - I.sigma), 75, C.bleu, { opacity: .15 });
     if (montre.includes("boite")) {
       const y = 12; sc.seg(X(I.min), y, X(I.max), y, C.bleu); sc.rect(X(I.q1), y - 9, X(I.q3) - X(I.q1), 18, C.fond, { stroke: C.bleu, "stroke-width": 2 }); sc.seg(X(I.mediane), y - 9, X(I.mediane), y + 9, C.vert, { "stroke-width": 3 });
@@ -451,7 +462,7 @@ F.boites = (x, p) => {
   x.defaut(p.boites); const noms = Object.keys(p.boites), { min, max } = p, sc = x.scene(360, 60 * noms.length + 35), X = (v) => 35 + 305 * (v - min) / (max - min);
   x.dessine = () => {
     const bas = 60 * noms.length + 10; sc.seg(30, bas, 345, bas, C.doux);
-    for (let i = min; i <= max; i += p.grad || 2) { sc.seg(X(i), bas - 3, X(i), bas + 3, C.doux); sc.txt(X(i), bas + 16, fr(i), C.doux, { "font-size": 9 }); }
+    for (let i = min; i <= max; i += p.grad || 1) { sc.seg(X(i), bas - 3, X(i), bas + 3, C.doux); sc.txt(X(i), bas + 16, fr(i), C.doux, { "font-size": 9 }); }
     noms.forEach((n, i) => {
       const b = x.s[n], y = 35 + 60 * i, c = COULEURS[i];
       sc.txt(14, y + 5, n, c, { "font-weight": 700 }); sc.seg(X(b[0]), y, X(b[1]), y, c); sc.seg(X(b[3]), y, X(b[4]), y, c);
@@ -679,11 +690,32 @@ F.trigo = (x) => {
   };
 };
 
+/** Figure écrite dans la leçon elle-même : p.dessine(scene, s, contexte), avec p.w, p.h, p.curseurs, p.boutons */
+F.libre = (x, p) => {
+  if (p.w) x.scene(p.w, p.h);
+  x.curseurs(p.curseurs);
+  if (p.boutons) x.boutons(p.boutons, p.choix);
+  x.dessine = () => p.dessine(x.sc, x.s, x);
+};
+
+/** Programme Python exécuté ligne par ligne. p.code = [lignes], p.trace = [[numéro de ligne, {variables}, affichage]]. s.i */
+F.boucle = (x, p) => {
+  x.defaut({ i: 0 });
+  const code = x.boite("fig-code"), etat = x.boite("fig-etat");
+  x.boutons([["▶ Ligne suivante", (s) => { s.i = Math.min(s.i + 1, p.trace.length - 1); }], ["⏭ Jusqu'au bout", (s) => { s.i = p.trace.length - 1; }], ["↺ Recommencer", (s) => { s.i = 0; }]]);
+  x.dessine = () => {
+    const [ligne, vars, sortie] = p.trace[x.s.i];
+    code.replaceChildren(...p.code.map((t, k) => { const d = document.createElement("div"); d.textContent = t; if (k === ligne) d.className = "ici"; return d; }));
+    etat.replaceChildren(...Object.entries(vars).map(([n, v]) => { const d = document.createElement("span"); d.textContent = `${n} = ${v}`; return d; }));
+    if (sortie) { const d = document.createElement("span"); d.className = "sortie"; d.textContent = `>>> ${sortie}`; etat.append(d); }
+  };
+};
+
 /** Crée une figure dans `hote`. Renvoie {s, set} ; `change(s, parEleve)` est appelé à chaque geste. */
 export function creer(type, hote, params = {}, change) {
   const x = new Contexte(hote, params, change);
   F[type](x, params);
   x.maj(false);
-  return { get s() { return x.s; }, set(o) { Object.assign(x.s, structuredClone(o)); x.maj(false); } };
+  return { get s() { return x.s; }, get grad() { return x.grad; }, set(o) { Object.assign(x.s, structuredClone(o)); x.maj(false); } };
 }
 export const TYPES = Object.keys(F);

@@ -1,0 +1,24 @@
+import { E, choix, nombre, but, tri, pas } from "../dsl.js";
+import { fr } from "../base.js";
+import { r, V, O, G, DOUX, TRAIT, nuage, plus } from "./outils.js";
+const reglable = (p = {}) => nuage((n, s) => s.a + s.q * n, { y: [-6, 12], N: 8, curseurs: { a: { nom: "Départ $u_0$", min: -4, max: 10 }, q: { nom: "Raison $r$", min: -3, max: 3 } }, init: { a: 2, q: 1 }, lecture: (s) => r`$u_{n+1} = u_n ${plus(s.q) || "+ 0"}$ et $u_n = ${fr(s.a)} ${plus(s.q, "n")}$`, ...p });
+const sauts = ["libre", { w: 360, h: 105, init: { n: 0 }, curseurs: { n: { nom: "Sauts $n$", max: 8 } }, dessine: (sc, s, x) => {
+  const X = (k) => 24 + 39 * k; sc.seg(10, 70, 350, 70);
+  for (let k = 0; k <= 8; k++) { sc.seg(X(k), 65, X(k), 75, DOUX); sc.txt(X(k), 92, 2 + 3 * k, k === s.n ? O : DOUX, { "font-weight": k === s.n ? 700 : 400, "font-size": k === s.n ? 15 : 12 }); }
+  for (let k = 0; k < s.n; k++) { sc.chemin(`M${X(k)} 66Q${X(k) + 19.5} 18 ${X(k + 1)} 66`, G, { fill: "none", "stroke-width": 2.5 }); sc.txt(X(k) + 19.5, 32, "+3", G, { "font-size": 11 }); }
+  sc.rond(X(s.n), 70, 7, O); x.lire(r`$u_{${s.n}} = 2 + ${s.n} \times 3 = ${2 + 3 * s.n}$`);
+} }];
+export const etapes = [
+  { titre: "Toujours le même pas", ...E("On part de $u_0$ et on ajoute **toujours le même nombre** $r$, la [[raison|Le nombre qu'on ajoute à chaque étape. Il peut être négatif.]]. Regarde comment les points s'alignent.", reglable(), but("Fabrique la suite qui part de 8 et descend de 2 à chaque pas.", (s) => s.a === 8 && s.q === -2, { a: 8, q: -2 }, "$8\\,;6\\,;4\\,;2$… Une suite **arithmétique**, c'est une droite dont on ne garde que les points de rang entier.")) },
+  E("", null, nombre("$3\\,;7\\,;11\\,;15$… Quelle est la raison ?", 4, "$7 - 3 = 11 - 7 = 15 - 11 = 4$. La raison est la **différence** entre deux termes qui se suivent.")),
+  { titre: "Sauter directement au bon terme", ...E("De $u_0$ à $u_n$, il y a $n$ sauts de longueur $r$.", sauts, but("Combien de sauts pour atteindre **20** ?", (s) => s.n === 6, { n: 6 }, r`$20 = 2 + 6 \times 3$ : donc $u_6 = 20$. En général, $u_n = u_0 + n \times r$.`)) },
+  E("Plus besoin de passer par tous les termes.", null, nombre("$u_0 = 5$ et $r = 3$. Calcule $u_{20}$.", 65, r`$u_{20} = 5 + 20 \times 3 = 65$.`, { i: "20 sauts de 3, à partir de 5." })),
+  E("On peut partir d'un autre terme que $u_0$ : on compte les sauts **entre les deux rangs**.", null, nombre("$u_3 = 10$ et $r = 4$. Calcule $u_8$.", 30, r`De 3 à 8, il y a 5 sauts : $u_8 = 10 + 5 \times 4 = 30$. En général : $u_n = u_p + (n - p)r$.`, { i: "Combien de sauts entre les rangs 3 et 8 ?" })),
+  E("Et si on connaît seulement deux termes ?", null, pas("$u_2 = 7$ et $u_7 = 22$. Trouve la suite.", [["$u_7 - u_2 = 15$", [[r`5 sauts : $r = 15 \div 5 = 3$`, true], [r`7 sauts : $r = 15 \div 7$`, false, "Du rang 2 au rang 7, il n'y a que 5 sauts."], ["$r = 15$", false, "15, c'est le total des 5 sauts."]], "Quelle est la raison ?"], ["$r = 3$, $u_2 = 7$", [[r`$u_0 = 7 - 2 \times 3 = 1$`, true], [r`$u_0 = 7 + 2 \times 3 = 13$`, false, "Pour revenir en arrière, on **enlève** la raison."]], "Quel est le premier terme ?"]], "$u_n = 1 + 3n$", "")),
+  { titre: "Reconnaître et prouver", ...E("Pour prouver qu'une suite est arithmétique, on calcule $u_{n+1} - u_n$ : le résultat ne doit **pas dépendre de** $n$.", null, choix("$u_n = 5 - 2n$. Que vaut $u_{n+1} - u_n$ ?", ["$-2$", "$2$", "$-2n$", "$5$"], 0, "$5 - 2(n+1) - (5 - 2n) = -2$ : constant, donc la suite est arithmétique de raison $-2$.", { 2: "Développe $-2(n + 1)$, puis simplifie : les $n$ disparaissent." })) },
+  E("", null, tri("Arithmétique ou non ?", ["Arithmétique", "Pas arithmétique"], [["$u_n = 4n + 1$", 0], ["$u_n = n^2$", 1], ["$u_{n+1} = u_n - 5$", 0], ["$u_{n+1} = 2u_n$", 1], [r`$u_n = 3 - \dfrac{n}{2}$`, 0]], "Forme affine $an + b$ : arithmétique de raison $a$. Pour $n^2$, les écarts $1, 3, 5$… changent.")),
+  E("$u_n = 1 + 2n$. Promène $n$ et compare $u_n$ à la ligne orange.", nuage((n) => 1 + 2 * n, { y: [0, 18], N: 8, gradY: 2, curseurs: { n: { nom: "$n$", max: 8 } }, init: { n: 0 }, plus: (d, s) => { d.seg(-.5, 10, 8.5, 10, O, { "stroke-dasharray": "5 4" }); d.pt(s.n, 1 + 2 * s.n, "", O); }, lecture: (s) => r`$u_{${s.n}} = ${1 + 2 * s.n}$` }), nombre("À partir de quel rang a-t-on $u_n > 10$ ?", 5, r`$1 + 2n > 10 \iff n > 4,5$. Le premier **entier** qui convient est 5 : $u_5 = 11$.`, { i: "Un rang est un nombre entier." })),
+];
+export const defi = [E("**Défi.** Trois termes consécutifs d'une suite arithmétique de raison 3 ont pour somme 36.", null, nombre("Quel est le premier des trois ?", 9, r`$x + (x + 3) + (x + 6) = 36 \iff 3x + 9 = 36 \iff x = 9$. Et $9 + 12 + 15 = 36$.`, { i: "Appelle $x$ le premier." }))];
+export const retenir = ["$u_{n+1} = u_n + r$", "$u_n = u_0 + nr$ et $u_n = u_p + (n - p)r$", "Pour prouver : $u_{n+1} - u_n$ est constant."];
+export const labo = reglable();

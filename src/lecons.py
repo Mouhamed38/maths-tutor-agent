@@ -4,6 +4,7 @@ Le contenu des leçons est en JavaScript (src/static/lecons/contenu/), parce que
 et les vérifications tournent dans le navigateur. Ici : quelle leçon pour quelle fiche,
 et ce qu'on enregistre. Une leçon porte le même slug que sa fiche de cours (2e-05, 1e-07…).
 """
+import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 from functools import wraps
@@ -13,7 +14,8 @@ from flask import Blueprint, abort, jsonify, redirect, render_template, request,
 from sqlalchemy.exc import IntegrityError
 
 from src import mathalea
-from src.models import (db, EntrainementResultat, FicheCours, JourActif, LeconProgres, LeconReponse,
+from src.programme import COMPLEMENTS, PROGRAMME
+from src.models import (db, EntrainementEnCours, EntrainementResultat, FicheCours, JourActif, LeconProgres, LeconReponse,
                         MathaleaExercise)
 
 bp = Blueprint("lecons", __name__)
@@ -63,11 +65,25 @@ def connecte(view):
     return enveloppe
 
 
+AUTOMATISMES = "Automatismes pour l'épreuve de Première"
+
+
 def module_de(fiche):
+    if fiche.slug in PROGRAMME:
+        return fiche.module
     return CHAPITRES.get(fiche.chapitre, (None, "Autres"))[0]
 
 
+def lecons_du_niveau(niveau):
+    """Les leçons dans l'ordre conseillé : le programme de l'année, puis les automatismes de Coopmaths."""
+    fiches = FicheCours.query.filter_by(niveau=niveau).order_by(FicheCours.numero).all()
+    return [l for l in PROGRAMME.values() if l.niveau == niveau] + [f for f in fiches if module_de(f)]
+
+
 def fiche_ou_404(slug):
+    """Leçon du programme (src/programme.py) ou fiche de Coopmaths : les deux ont slug, titre, niveau et numero."""
+    if slug in PROGRAMME:
+        return PROGRAMME[slug]
     fiche = db.session.get(FicheCours, slug)
     if fiche is None or module_de(fiche) is None:
         abort(404)
@@ -76,8 +92,21 @@ def fiche_ou_404(slug):
 
 def exercices_de(fiche):
     codes = [c for c in (fiche.capacites or "").split(",") if c]
+    if fiche.slug not in PROGRAMME and fiche.niveau == "1e":
+        codes += COMPLEMENTS.get(fiche.chapitre, [])
     if not codes:
         return []
+    if fiche.slug in PROGRAMME:
+        # Plusieurs voies de Première partagent des exercices : on garde un seul exemplaire de chaque titre
+        trouves = (MathaleaExercise.query
+                   .filter(MathaleaExercise.capacite_code.in_(codes), MathaleaExercise.niveau == fiche.niveau,
+                           MathaleaExercise.actif.is_(True), MathaleaExercise.interactif.is_(True)).all())
+        trouves = [e for e in trouves if fiche.garde(e.ref)]
+        trouves.sort(key=lambda e: (codes.index(e.capacite_code), [int(m) if m.isdigit() else m for m in re.split(r"(\d+)", e.ref)]))
+        uniques = {}
+        for e in trouves:
+            uniques.setdefault(e.titre.replace("’", "'").strip(), e)
+        return list(uniques.values())
     return (MathaleaExercise.query
             .filter(MathaleaExercise.capacite_code.in_(codes), MathaleaExercise.niveau == fiche.niveau,
                     MathaleaExercise.actif.is_(True), MathaleaExercise.interactif.is_(True))
@@ -134,7 +163,7 @@ def meilleurs_scores(student_id):
 
 def bilan_eleve(student_id):
     """Pour la page prof : leçons commencées et notions à retravailler."""
-    fiches = {f.slug: f for f in FicheCours.query.all()}
+    fiches = {f.slug: f for f in FicheCours.query.all()} | PROGRAMME
     ratees, posees = defaultdict(int), defaultdict(int)
     for r in LeconReponse.query.filter_by(student_id=student_id):
         posees[r.slug] += 1
@@ -171,15 +200,20 @@ def parcours():
     sid = session.get("student_id")
     progres = {p.slug: p for p in LeconProgres.query.filter_by(student_id=sid)} if sid else {}
     parties, conseillee = {}, None
-    for fiche in FicheCours.query.filter_by(niveau=niveau).order_by(FicheCours.numero):
-        if module_de(fiche) is None:
-            continue
+    for fiche in lecons_du_niveau(niveau):
         p = progres.get(fiche.slug)
         if conseillee is None and not (p and p.termine_le):
             conseillee = fiche.slug
-        parties.setdefault(CHAPITRES[fiche.chapitre][1], []).append((fiche, p))
+        if fiche.slug in PROGRAMME:
+            partie = fiche.partie
+        else:
+            partie = CHAPITRES[fiche.chapitre][1]
+            if niveau == "1e":
+                partie = f"{AUTOMATISMES} : {partie}"
+        parties.setdefault(partie, []).append((fiche, p))
+    du_niveau = {f.slug for lecons in parties.values() for f, _ in lecons}
     # Une leçon commencée passe avant la suivante du parcours
-    en_cours = [p for p in progres.values() if p.slug.startswith(niveau + "-") and p.etape and not p.termine_le]
+    en_cours = [p for p in progres.values() if p.slug in du_niveau and p.etape and not p.termine_le]
     if en_cours:
         conseillee = max(en_cours, key=lambda p: p.maj_le).slug
     return render_template("lecons.html", niveau=niveau, niveaux=NIVEAUX, parties=parties, conseillee=conseillee,
@@ -192,19 +226,23 @@ def lecon(slug):
     fiche = fiche_ou_404(slug)
     sid = session.get("student_id")
     p = LeconProgres.query.filter_by(student_id=sid, slug=slug).first() if sid else None
-    suivante = (FicheCours.query.filter(FicheCours.niveau == fiche.niveau, FicheCours.numero > fiche.numero)
-                .order_by(FicheCours.numero).first())
+    programme = slug in PROGRAMME
+    toutes = lecons_du_niveau(fiche.niveau)
+    rang = [f.slug for f in toutes].index(slug)
+    suivante = toutes[rang + 1] if rang + 1 < len(toutes) else None
     donnees = {
         "module": module_de(fiche), "niveau": fiche.niveau, "titre": fiche.titre, "depart": p.etape if p else 0,
         "acquis": [{"etape": r.etape, "premier": r.premier_coup, "points": r.points} for r in
                    LeconReponse.query.filter_by(student_id=sid, slug=slug).filter(LeconReponse.etape < p.etape)] if p and p.etape else [],
         "enregistrer": url_for("lecons.progres", slug=slug) if sid else None,
         "exercices": url_for("lecons.exercices", slug=slug) if exercices_de(fiche) else None,
-        "fiche": url_for("fiche_detail", slug=slug), "parcours": url_for("lecons.parcours", niveau=fiche.niveau),
+        "fiche": url_for("lecons.lecon", slug=slug, resume=1) if programme else url_for("fiche_detail", slug=slug),
+        "slug": slug, "resume": programme and request.args.get("resume") == "1", "parcours": url_for("lecons.parcours", niveau=fiche.niveau),
         "suivante": {"titre": suivante.titre, "url": url_for("lecons.lecon", slug=suivante.slug)} if suivante else None,
         "figure": request.args.get("figure") == "1",  # la figure seule, en coup de pouce pendant un exercice
     }
-    return render_template("lecon.html", fiche=fiche, donnees=donnees, niveau_nom=NIVEAUX[fiche.niveau])
+    return render_template("lecon.html", fiche=fiche, donnees=donnees, niveau_nom=NIVEAUX[fiche.niveau],
+                           programme=programme)
 
 
 def _entier(valeur, mini, maxi):
@@ -252,11 +290,17 @@ def progres(slug):
 def exercices(slug):
     fiche = fiche_ou_404(slug)
     sid = session.get("student_id")
-    groupes = {}
-    for e in exercices_de(fiche):
-        groupes.setdefault((e.capacite_code, e.capacite), []).append(e)
+    liste, groupes = exercices_de(fiche), {}
+    for e in liste:
+        groupes.setdefault(e.capacite, []).append(e)
+    scores = meilleurs_scores(sid) if sid else {}
+    en_cours = {r.ref: r for r in EntrainementEnCours.query.filter_by(student_id=sid, slug=slug)} if sid else {}
+    # L'exercice laissé en plan le plus récent, sinon le premier qui n'est pas encore réussi
+    a_finir = [e for e in liste if e.ref in en_cours]
+    reprendre = (max(a_finir, key=lambda e: en_cours[e.ref].maj_le) if a_finir
+                 else next((e for e in liste if scores.get(e.ref, 0) < 0.8), None) if scores else None)
     return render_template("lecon_exercices.html", fiche=fiche, groupes=groupes, moteur=mathalea.moteur_actif(),
-                           scores=meilleurs_scores(sid) if sid else {})
+                           scores=scores, en_cours=en_cours, reprendre=reprendre)
 
 
 @bp.route("/lecons/<slug>/exercices/<ref>")
@@ -271,10 +315,38 @@ def entrainement(slug, ref):
     moteur = moteur_mathalea()
     if moteur is None:
         abort(503, "Exercices pas encore installés : lancer python -m src.mathalea.")
-    rang = refs.index(ref)
+    rang, sid = refs.index(ref), session.get("student_id")
+    pause = db.session.get(EntrainementEnCours, (sid, slug, ref)) if sid else None
     suivant = liste[rang + 1] if rang + 1 < len(liste) else None
     return render_template("entrainement.html", fiche=fiche, exercice=liste[rang], moteur=moteur, suivant=suivant,
-                           rang=rang + 1, nombre=len(liste), enregistre=bool(session.get("student_id")))
+                           rang=rang + 1, nombre=len(liste), enregistre=bool(sid),
+                           pause={"graine": pause.graine, "position": pause.position, "justes": pause.justes,
+                                  "comptees": pause.comptees} if pause else None)
+
+
+@bp.route("/lecons/<slug>/exercices/<ref>/position", methods=["POST"])
+def position(slug, ref):
+    """Note où en est l'élève dans la série, à chaque question vérifiée."""
+    sid = session.get("student_id")
+    if not sid:
+        abort(403)
+    if ref not in {e.ref for e in exercices_de(fiche_ou_404(slug))}:
+        abort(404)
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        abort(400)
+    questions = _entier(d.get("questions"), 1, 100)
+    faite = _entier(d.get("position"), 0, questions) if questions else None
+    comptees = _entier(d.get("comptees"), 0, faite) if faite is not None else None
+    justes = _entier(d.get("justes"), 0, comptees) if comptees is not None else None
+    graine = d.get("graine")
+    if justes is None or not isinstance(graine, str) or not re.fullmatch(r"[\w-]{1,64}", graine):
+        abort(400)
+    db.session.merge(EntrainementEnCours(student_id=sid, slug=slug, ref=ref, graine=graine, position=faite,
+                                         questions=questions, justes=justes, comptees=comptees,
+                                         maj_le=datetime.utcnow()))
+    enregistrer(sid)
+    return jsonify(ok=True)
 
 
 @bp.route("/lecons/<slug>/exercices/<ref>/resultat", methods=["POST"])
@@ -293,5 +365,6 @@ def resultat(slug, ref):
     if justes is None:
         abort(400)
     db.session.add(EntrainementResultat(student_id=sid, ref=ref, slug=slug, justes=justes, total=total))
+    EntrainementEnCours.query.filter_by(student_id=sid, slug=slug, ref=ref).delete()
     enregistrer(sid)
     return jsonify(ok=True)

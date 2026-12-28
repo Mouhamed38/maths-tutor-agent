@@ -237,8 +237,13 @@ def home():
 
 @app.route("/login", methods=["POST"])
 def login():
-    name = request.form["full_name"]
-    student = Student.query.filter_by(full_name=name).first()
+    name = " ".join(request.form["full_name"].split())
+    if not name:
+        return redirect(url_for("home"))
+    # « momo » et « Momo » sont le même élève, sinon sa progression semblerait perdue
+    student = (Student.query.filter_by(full_name=name).first()
+               or next((s for s in Student.query.order_by(Student.id)
+                        if " ".join(s.full_name.split()).casefold() == name.casefold()), None))
     if student is None:
         student = Student(full_name=name, email=f"{name.lower()}@exemple.com")
         db.session.add(student)

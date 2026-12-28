@@ -120,6 +120,20 @@ class EntrainementResultat(db.Model):
     le = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class EntrainementEnCours(db.Model):
+    """Série MathALÉA commencée et pas finie : la graine redonne les mêmes nombres quand l'élève revient."""
+    __tablename__ = "entrainement_en_cours"
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), primary_key=True)
+    slug = db.Column(db.String(32), primary_key=True)
+    ref = db.Column(db.String(64), primary_key=True)
+    graine = db.Column(db.String(64), nullable=False)
+    position = db.Column(db.Integer, default=0)  # nombre de questions déjà vérifiées
+    questions = db.Column(db.Integer, default=0)
+    justes = db.Column(db.Integer, default=0)
+    comptees = db.Column(db.Integer, default=0)  # questions corrigées automatiquement
+    maj_le = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class JourActif(db.Model):
     """Un jour où l'élève a travaillé (heure de Paris) : sert à la série de jours."""
     __tablename__ = "jour_actif"

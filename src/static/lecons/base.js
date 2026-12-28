@@ -18,7 +18,7 @@ export const arrondi = (x, pas) => Math.round(Math.round(x / pas) * pas * 1e9) /
 export const borne = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export function latex(code, bloc = false) {
-  const propre = code.replace(/(\d),(\d)/g, "$1{,}$2").replace(/\\?%/g, "\\,\\%").replace(/−/g, "-")
+  const propre = code.replace(/(\d),(\d)/g, "$1{,}$2").replace(/\\?%/g, "\\,\\%").replace(/−/g, "-").replace(/([\[\]])-/g, "$1{-}")
     .replace(/\u202f/g, "\\,").replace(/(\\text\{[^}]*\})|€/g, (m, t) => t || "\\text{€}");
   return katex.renderToString(propre, { throwOnError: false, strict: false, displayMode: bloc });
 }
@@ -28,7 +28,8 @@ const insecables = (t) => t.replace(/ ([?!:;%»€])/g, "\u00a0$1").replace(/« 
 export function rendu(texte) {
   return String(texte).split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).map((m, i) => (i % 2 ? m : insecables(m))).join("")
     .replace(/\$\$([^$]+)\$\$/g, (_, f) => latex(f, true))
-    .replace(/\$([^$]+)\$/g, (_, f) => latex(f))
+    // La ponctuation reste collée à la formule qui la précède
+    .replace(/\$([^$]+)\$([.,](?!\d)|\u00a0[?!:;»][.,]?)?/g, (_, f, p) => (!p ? latex(f) : f.length < 30 ? `<span class="colle">${latex(f)}${p}</span>` : latex(f) + p))
     .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '<button type="button" class="mot" aria-expanded="false">$1</button><span class="mot-info" hidden>$2</span>')
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 }

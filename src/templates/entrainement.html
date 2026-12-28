@@ -16,6 +16,7 @@
 </header>
 <p class="e-ref">Exercice {{ rang }} sur {{ nombre }} · {{ fiche.titre }}</p>
 <h1 id="titre">{{ exercice.titre }}</h1>
+<p id="reprise" class="e-reprise" hidden><span></span><button type="button">Recommencer</button></p>
 <main>
     <div id="chargement">Chargement de l'exercice…</div>
     <div id="contexte"></div>
@@ -38,6 +39,7 @@
 </p>
 <script type="application/json" id="donnees">{{ {"moteur": moteur.url ~ "/moteur.js", "uuid": exercice.uuid, "ref": exercice.ref,
     "resultat": url_for("lecons.resultat", slug=fiche.slug, ref=exercice.ref) if enregistre else none,
+    "position": url_for("lecons.position", slug=fiche.slug, ref=exercice.ref) if enregistre else none, "pause": pause,
     "suivant": url_for("lecons.entrainement", slug=fiche.slug, ref=suivant.ref) if suivant else none,
     "liste": url_for("lecons.exercices", slug=fiche.slug)}|tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='lecons/entrainement.js') }}"></script>
