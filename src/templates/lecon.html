@@ -9,12 +9,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='lecons/katex/katex.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">
 </head>
-<body class="page-lecon">
+<body class="page-lecon page-{{ donnees.vue }}">
     <header class="l-entete">
         <a href="{{ donnees.parcours }}" class="l-quitter" aria-label="Quitter la leçon">✕</a>
         <h1>{{ fiche.titre }}</h1>
-        <a href="{{ donnees.fiche }}" class="l-fiche">{{ 'Résumé' if programme else 'Fiche' }}</a>
     </header>
+    {% include "_onglets_chapitre.html" %}
     <main id="lecon"><p>Chargement de la leçon…</p></main>
     {% if not programme %}<p class="credit">Leçon adaptée du cahier d'automatismes de {{ niveau_nom }} de
         <a href="https://coopmaths.fr/automatismes/" target="_blank" rel="noopener">Coopmaths</a> (<a href="{{ fiche.source }}" target="_blank" rel="noopener">source</a>),

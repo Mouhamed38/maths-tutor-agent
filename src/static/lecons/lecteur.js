@@ -147,12 +147,19 @@ export function jouer({ racine, etapes, depart = 0, acquis = [], enregistre = ()
     atteint = Math.max(atteint, i); entete();
     const e = etapes[i], q = e.q; let figure = null, gestes = 0, essais = 0, clos = false, vue = null;
     const carte = h("section", { class: "l-carte-etape" });
+    if (e.partie) carte.append(h("p", { class: "l-partie" }, e.partie));
     if (e.titre) carte.append(h("h2", { html: rendu(e.titre) }));
     if (e.t) carte.append(h("div", { class: "l-texte", html: e.t.split("\n\n").map((p) => `<p>${rendu(p.trim())}</p>`).join("") }));
     const boite = h("div", { class: "l-figure" }); if (e.fig) carte.append(boite);
     const action = h("button", { type: "button", class: "l-action" }), retour = h("div", { class: "l-retour" }), aide = h("button", { type: "button", class: "l-aide" }, "Voir la solution");
     const suite = () => { i++; if (i >= etapes.length) termine(); else { affiche(); scrollTo({ top: 0 }); } };
-    const maj = () => { if (clos) return; if (q) { action.textContent = "Vérifier"; action.disabled = !vue.pret(); } else { action.textContent = e.fig && !gestes ? "Manipule la figure" : "Continuer"; action.disabled = !!e.fig && !gestes; } };
+    // Exemple rédigé : l'élève fait apparaître les lignes une par une, à son rythme
+    let vues = 0; const fil = e.ex ? h("ol", { class: "l-exemple", "aria-live": "polite" }) : null; if (fil) carte.append(fil);
+    const ligne = () => {
+      const [calcul, pourquoi] = e.ex[vues++], li = h("li", {}, h("div", { class: "l-calcul", html: rendu(calcul) }), pourquoi ? h("p", { html: rendu(pourquoi) }) : null);
+      fil.append(li); maj(); li.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    const maj = () => { if (clos) return; if (e.ex && vues < e.ex.length) { action.textContent = vues ? "Étape suivante" : "Voir la première étape"; action.disabled = false; return; } if (q) { action.textContent = "Vérifier"; action.disabled = !vue.pret(); } else { const attend = e.fig && !e.ex && !gestes; action.textContent = attend ? "Manipule la figure" : "Continuer"; action.disabled = !!attend; } };
     const clore = (juste, vu) => {
       clos = true; const gain = vu ? 0 : essais ? 5 : 10; const nouveau = !faits.has(i); if (nouveau) { faits.set(i, juste && !essais); points += gain; }
       score.textContent = `${points} pts`; if (gain && nouveau) { score.classList.remove("saute"); void score.offsetWidth; score.classList.add("saute"); }
@@ -169,7 +176,7 @@ export function jouer({ racine, etapes, depart = 0, acquis = [], enregistre = ()
       if (!r.illisible) erreur();
       retour.className = "l-retour faux"; retour.innerHTML = `<strong>${r.presque ? "Presque !" : r.illisible ? "Je n'ai pas compris." : "Pas encore."}</strong> ${rendu(r.retour || q.i || "Regarde bien la figure et réessaie.")}`;
     };
-    action.addEventListener("click", () => { if (clos) suite(); else if (q) valider(); else { enregistre({ etape: i, suivante: i + 1 }); suite(); } });
+    action.addEventListener("click", () => { if (e.ex && vues < e.ex.length) ligne(); else if (clos) suite(); else if (q) valider(); else { enregistre({ etape: i, suivante: i + 1 }); suite(); } });
     aide.addEventListener("click", () => { vue.montrer(); clore(false, true); });
     ecran.replaceChildren(carte); pied.replaceChildren(retour, action);
     if (e.fig) figure = creer(e.fig[0], boite, e.fig[1], (_, parEleve) => { if (parEleve) { gestes++; if (!clos) { retour.className = "l-retour"; retour.textContent = ""; } if (vue || !q) maj(); } });

@@ -2,8 +2,8 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">
 <p><a class="retour" href="{{ url_for('lecons.parcours', niveau=fiche.niveau) }}">← Leçons</a></p>
-<h1>S'entraîner : {{ fiche.titre }}</h1>
-<p><a class="review-btn" href="{{ url_for('lecons.lecon', slug=fiche.slug) }}">Revoir la leçon</a></p>
+<h1>{{ fiche.titre }}</h1>
+{% include "_onglets_chapitre.html" %}
 
 {% if not moteur %}
 <div class="alert-banner">Les exercices ne sont pas encore installés. Lancer <code>python -m src.mathalea</code>.</div>

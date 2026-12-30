@@ -15,8 +15,9 @@ from sqlalchemy.exc import IntegrityError
 
 from src import mathalea
 from src.programme import COMPLEMENTS, PROGRAMME
-from src.models import (db, EntrainementEnCours, EntrainementResultat, FicheCours, JourActif, LeconProgres, LeconReponse,
-                        MathaleaExercise)
+from src.cartes import MODELES
+from src.models import (db, Card, EntrainementEnCours, EntrainementResultat, FicheCours, JourActif, LeconProgres, LeconReponse,
+                        MathaleaExercise, Student)
 
 bp = Blueprint("lecons", __name__)
 
@@ -252,30 +253,90 @@ def parcours():
                            serie=serie_de_jours(sid) if sid else 0, points=total_points(sid) if sid else 0)
 
 
+def page_du_chapitre(slug, vue, **plus):
+    """Une des pages d'un chapitre : la leçon, la feuille de révision, les cartes prêtes, ou la figure seule."""
+    fiche = fiche_ou_404(slug)
+    sid = session.get("student_id")
+    programme, exos = slug in PROGRAMME, bool(exercices_de(fiche))
+    donnees = {
+        "module": module_de(fiche), "niveau": fiche.niveau, "titre": fiche.titre, "slug": slug, "vue": vue,
+        "fiche": url_for("lecons.feuille", slug=slug), "cartes": url_for("lecons.cartes_pretes", slug=slug),
+        "exercices": url_for("lecons.exercices", slug=slug) if exos else None,
+        "carte": url_for("add_card" if sid else "teacher_add_card", lecon=slug),
+        "coopmaths": None if programme else url_for("fiche_detail", slug=slug),
+        "parcours": url_for("lecons.parcours", niveau=fiche.niveau), **plus,
+    }
+    return render_template("lecon.html", fiche=fiche, donnees=donnees, niveau_nom=NIVEAUX[fiche.niveau],
+                           programme=programme, vue=vue, exos=exos)
+
+
 @bp.route("/lecons/<slug>")
 @connecte
 def lecon(slug):
+    if request.args.get("resume") == "1":  # ancien lien vers le résumé
+        return redirect(url_for("lecons.feuille", slug=slug))
     fiche = fiche_ou_404(slug)
     sid = session.get("student_id")
+    if request.args.get("figure") == "1":  # la figure seule, en coup de pouce pendant un exercice
+        return page_du_chapitre(slug, "figure")
     p = LeconProgres.query.filter_by(student_id=sid, slug=slug).first() if sid else None
-    programme = slug in PROGRAMME
     toutes = lecons_du_niveau(fiche.niveau)
     rang = [f.slug for f in toutes].index(slug)
     suivante = toutes[rang + 1] if rang + 1 < len(toutes) else None
-    donnees = {
-        "module": module_de(fiche), "niveau": fiche.niveau, "titre": fiche.titre, "depart": p.etape if p else 0,
-        "acquis": [{"etape": r.etape, "premier": r.premier_coup, "points": r.points} for r in
-                   LeconReponse.query.filter_by(student_id=sid, slug=slug).filter(LeconReponse.etape < p.etape)] if p and p.etape else [],
-        "enregistrer": url_for("lecons.progres", slug=slug) if sid else None,
-        "exercices": url_for("lecons.exercices", slug=slug) if exercices_de(fiche) else None,
-        "fiche": url_for("lecons.lecon", slug=slug, resume=1) if programme else url_for("fiche_detail", slug=slug),
-        "carte": url_for("add_card" if sid else "teacher_add_card", lecon=slug),
-        "slug": slug, "resume": programme and request.args.get("resume") == "1", "parcours": url_for("lecons.parcours", niveau=fiche.niveau),
-        "suivante": {"titre": suivante.titre, "url": url_for("lecons.lecon", slug=suivante.slug)} if suivante else None,
-        "figure": request.args.get("figure") == "1",  # la figure seule, en coup de pouce pendant un exercice
-    }
-    return render_template("lecon.html", fiche=fiche, donnees=donnees, niveau_nom=NIVEAUX[fiche.niveau],
-                           programme=programme)
+    return page_du_chapitre(
+        slug, "lecon", depart=p.etape if p else 0,
+        acquis=[{"etape": r.etape, "premier": r.premier_coup, "points": r.points} for r in
+                LeconReponse.query.filter_by(student_id=sid, slug=slug).filter(LeconReponse.etape < p.etape)] if p and p.etape else [],
+        enregistrer=url_for("lecons.progres", slug=slug) if sid else None,
+        suivante={"titre": suivante.titre, "url": url_for("lecons.lecon", slug=suivante.slug)} if suivante else None)
+
+
+@bp.route("/lecons/<slug>/fiche")
+@connecte
+def feuille(slug):
+    return page_du_chapitre(slug, "fiche")
+
+
+@bp.route("/lecons/<slug>/cartes", methods=["GET", "POST"])
+@connecte
+def cartes_pretes(slug):
+    """Cartes déjà écrites pour le chapitre : l'élève prend celles qu'il veut, le professeur les donne à ses élèves."""
+    fiche = fiche_ou_404(slug)
+    sid = session.get("student_id")
+    if request.method == "GET":
+        if sid:
+            deja = [q for (q,) in db.session.query(Card.question).filter_by(student_id=sid, lecon=slug)]
+            return page_du_chapitre(slug, "cartes", deja=deja, ajouter=url_for("lecons.cartes_pretes", slug=slug),
+                                    reviser=url_for("review_cards"))
+        eleves = [{"id": e.id, "nom": e.full_name} for e in Student.query.order_by(Student.full_name)]
+        return page_du_chapitre(slug, "cartes", deja=[], eleves=eleves, ajouter=url_for("lecons.cartes_pretes", slug=slug))
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict) or not isinstance(d.get("cartes"), list) or not 1 <= len(d["cartes"]) <= 40:
+        abort(400)
+    if sid:
+        cibles = [sid]
+    else:
+        choisis = d.get("eleves")
+        if not isinstance(choisis, list) or not all(isinstance(i, int) for i in choisis):
+            abort(400)
+        cibles = [e.id for e in Student.query.filter(Student.id.in_(choisis))]
+    textes = []
+    for c in d["cartes"]:
+        if not isinstance(c, dict) or c.get("modele") not in MODELES or not all(
+                isinstance(c.get(k), str) and 0 < len(c[k].strip()) <= 3000 for k in ("q", "r")):
+            abort(400)
+        textes.append((c["modele"], c["q"].strip(), c["r"].strip()))
+    ajoutees = 0
+    for cible in cibles:
+        deja = {q for (q,) in db.session.query(Card.question).filter_by(student_id=cible, lecon=slug)}
+        for modele, question, reponse in textes:
+            if question not in deja:
+                deja.add(question)
+                db.session.add(Card(student_id=cible, question=question, answer=reponse, modele=modele,
+                                    chapter=fiche.titre[:255], lecon=slug))
+                ajoutees += 1
+    db.session.commit()
+    return jsonify(ajoutees=ajoutees)
 
 
 def _entier(valeur, mini, maxi):
@@ -333,7 +394,7 @@ def exercices(slug):
     reprendre = (max(a_finir, key=lambda e: en_cours[e.ref].maj_le) if a_finir
                  else next((e for e in liste if scores.get(e.ref, 0) < 0.8), None) if scores else None)
     return render_template("lecon_exercices.html", fiche=fiche, groupes=groupes, moteur=mathalea.moteur_actif(),
-                           scores=scores, en_cours=en_cours, reprendre=reprendre)
+                           scores=scores, en_cours=en_cours, reprendre=reprendre, vue="exercices", exos=bool(liste))
 
 
 @bp.route("/lecons/<slug>/exercices/<ref>")

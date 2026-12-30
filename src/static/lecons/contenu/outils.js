@@ -41,3 +41,20 @@ export const cercleTrigo = ({ montre = "cos sin", k = 1, muet = false, lecture }
   const t = `$x = ${angleTex(s.k)}$`, l = [/deg/.test(montre) ? `soit $${ANG[s.k][1]}°$` : "", /cos/.test(montre) ? `$\\cos x = ${val(Math.cos(rad(s.k)))}$` : "", /sin/.test(montre) ? `$\\sin x = ${val(Math.sin(rad(s.k)))}$` : ""].filter(Boolean).join(", ");
   x.lire(lecture ? lecture(s) : `${t}, ${l}`);
 } }];
+const IND = "₀₁₂₃₄₅₆₇₈₉";
+/** Liste de termes rangés dans des cases numérotées ; on touche une case pour la lire. s.k = rang touché (-1 : aucun), s.vus = nombre de termes visibles */
+export const cases = (valeurs, { n0 = 0, u = "u", haut = "numéro", avance, lecture, init = {}, fleche: fl } = {}) => ["libre", { w: 360, h: fl ? 128 : 100, init: { k: -1, vus: avance ? 1 : valeurs.length, ...init },
+  boutons: avance && [[avance, (s) => { s.vus = Math.min(valeurs.length, s.vus + 1); s.k = s.vus - 1; }], ["Recommencer", (s) => { s.vus = 1; s.k = 0; }]],
+  dessine: (sc, s, x) => {
+    const N = valeurs.length, l = Math.min(62, 344 / N), x0 = 180 - l * N / 2, y = fl ? 60 : 32;
+    sc.txt(x0, y - (fl ? 46 : 20), haut, DOUX, { "text-anchor": "start", "font-size": 10 });
+    for (let i = 0; i < N; i++) {
+      const cx = x0 + l * (i + .5), vu = i < s.vus, ici = i === s.k;
+      sc.txt(cx, y - 6, fr(i + n0), ici ? O : DOUX, { "font-size": 12, "font-weight": 700 });
+      const c = sc.rect(cx - l / 2 + 3, y, l - 6, 40, ici ? V : FOND, { rx: 8, stroke: ici ? V : TRAIT, "stroke-dasharray": vu ? null : "4 4" });
+      if (vu) { sc.clic(c, "c" + i, () => { x.s.k = i; x.touche(); }, `Case ${i + n0}`); sc.txt(cx, y + 26, fr(valeurs[i], 3), ici ? NOIR : ENCRE, { "font-weight": 700, "font-size": l < 48 ? 12 : 15, "pointer-events": "none" }); }
+      sc.txt(cx, y + 57, u + String(i + n0).split("").map((d) => IND[d]).join(""), ici ? O : DOUX, { "font-size": 13 });
+      if (fl && i && vu) { sc.chemin(`M${cx - l + 6} ${y - 20}Q${cx - l / 2} ${y - 36} ${cx - 6} ${y - 20}`, G, { "stroke-width": 1.8 }); sc.txt(cx - l / 2, y - 33, fl, G, { "font-size": 11, "font-weight": 700 }); }
+    }
+    x.lire(s.k < 0 ? "Touche une case." : lecture ? lecture(s.k + n0, valeurs[s.k], s) : `$${u}_{${s.k + n0}} = ${fr(valeurs[s.k], 3)}$ : le nombre de la case numéro ${s.k + n0}`);
+  } }];

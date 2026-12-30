@@ -1,0 +1,7 @@
+{# Les quatre pages d'un chapitre. Variables : fiche (la leçon), vue, exos (y a-t-il des exercices ?) #}
+<nav class="onglets-chapitre" aria-label="Pages du chapitre">
+    <a href="{{ url_for('lecons.lecon', slug=fiche.slug) }}" {% if vue == 'lecon' %}aria-current="page"{% endif %}>Découvrir</a>
+    <a href="{{ url_for('lecons.feuille', slug=fiche.slug) }}" {% if vue == 'fiche' %}aria-current="page"{% endif %}>Réviser</a>
+    <a href="{{ url_for('lecons.cartes_pretes', slug=fiche.slug) }}" {% if vue == 'cartes' %}aria-current="page"{% endif %}>Cartes</a>
+    {% if exos %}<a href="{{ url_for('lecons.exercices', slug=fiche.slug) }}" {% if vue == 'exercices' %}aria-current="page"{% endif %}>Exercices</a>{% endif %}
+</nav>

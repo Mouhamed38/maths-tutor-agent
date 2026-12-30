@@ -68,3 +68,37 @@ button[aria-pressed="true"]:is(.l-carte, .l-choix *, .l-paires *) { border-color
 @media (prefers-reduced-motion: reduce) { .l-carte-etape, .l-points, .faux { animation: none !important; } }
 @media (max-width: 480px) { .l-figure { padding: 10px 8px; margin-inline: -4px; } .curseur { grid-template-columns: minmax(76px, auto) 1fr auto; gap: 8px; } }
 .l-vers-carte { display: block; width: fit-content; color: var(--accent); text-decoration: none; font-size: .86em; font-weight: 600; padding: 4px 0 8px; }
+
+/* Les quatre pages d'un chapitre */
+.onglets-chapitre { display: flex; gap: 4px; padding: 4px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); flex-wrap: nowrap; }
+.onglets-chapitre a { flex: 1; text-align: center; padding: 9px 4px; border-radius: 10px; color: var(--ink-soft); text-decoration: none; font-size: .92em; font-weight: 600; }
+.onglets-chapitre [aria-current] { background: var(--accent-soft); color: var(--ink); }
+.l-partie { margin: 0 0 6px; color: var(--accent); font-size: .86em; font-weight: 700; }
+.l-intro ul { margin: 6px 0 16px; padding-left: 20px; display: grid; gap: 6px; } .l-intro h3 { font-size: 1em; margin: 16px 0 0; }
+
+/* Exemple fait devant l'élève */
+.l-exemple { list-style: none; counter-reset: e; margin: 14px 0; padding: 0; display: grid; gap: 10px; }
+.l-exemple li { counter-increment: e; position: relative; padding: 10px 14px 10px 46px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; animation: entre .28s ease-out; }
+.l-exemple li::before { content: counter(e); position: absolute; left: 12px; top: 12px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); font-size: .82em; font-weight: 700; }
+.l-calcul { font-size: 1.1em; overflow-x: auto; overflow-y: hidden; } .l-exemple p { margin: 4px 0 0; color: #b9bdd6; }
+
+/* Feuille de révision */
+.page-fiche, .page-cartes { padding-bottom: 120px; }
+.f-bloc { margin-top: 28px; } .f-feuille h2 { font-family: "Space Grotesk", sans-serif; font-size: 1.2em; margin: 0 0 10px; }
+.f-idee { background: var(--accent-soft); border-radius: 16px; padding: 14px 18px; } .f-idee p:last-child, .f-cours dd p:last-child, .f-exemple p:last-child { margin-bottom: 0; }
+.f-cours { margin: 0; } .f-cours dt { font-weight: 700; margin-top: 14px; } .f-cours dd { margin: 4px 0 0; } .f-cours p { margin: 0 0 6px; overflow-x: auto; overflow-y: hidden; }
+.f-methode { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; } .f-methode h3 { font-size: 1.02em; margin: 0 0 8px; }
+.f-methode ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; } .f-exemple { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .f-exemple p { margin: 4px 0; overflow-x: auto; overflow-y: hidden; }
+.f-pieges { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .f-pieges li > span { display: block; } .f-pieges .non { color: #ff8b8f; } .f-pieges .oui { color: var(--good); }
+.f-test details { border-bottom: 1px solid var(--line); padding: 10px 0; } .f-test summary { cursor: pointer; font-weight: 600; } .f-test p { margin: 8px 0 0; }
+
+/* Cartes prêtes */
+.c-pretes { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; } .c-pretes li { display: flex; gap: 12px; align-items: flex-start; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.c-pretes input, .c-eleves input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); margin: 0; } .c-pretes details { flex: 1; min-width: 0; } .c-pretes summary { cursor: pointer; font-weight: 600; } .c-pretes small { color: var(--ink-soft); font-weight: 400; } .c-pretes details > :not(summary) { margin: 10px 0 0; overflow-x: auto; overflow-y: hidden; } .c-pretes ol { padding-left: 20px; display: grid; gap: 6px; } .c-pretes .la { opacity: .55; }
+.c-eleves { border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px 12px; display: flex; flex-wrap: wrap; gap: 8px 18px; } .c-eleves label { display: flex; align-items: center; gap: 8px; min-height: 32px; } .l-retour a { color: var(--accent); }
+
+@media print {
+  body.page-fiche { background: #fff; color: #111; max-width: none; padding: 0; font-size: 11pt; --ink: #111; --ink-soft: #444; --line: #bbb; --paper: #fff; --accent-soft: #f0eeff; --good: #11734f; }
+  .onglets-chapitre, .sans-papier, .l-entete a, .f-feuille .l-figure, .f-feuille .l-lien, .credit { display: none !important; } .f-pieges .non { color: #a3262b; }
+  .f-methode, .f-pieges li, .f-test details, .f-cours dd { break-inside: avoid; } .f-bloc h2 { break-after: avoid; }
+}
