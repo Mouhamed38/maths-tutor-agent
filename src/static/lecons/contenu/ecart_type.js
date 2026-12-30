@@ -5,7 +5,7 @@ import { indicateurs } from "../figures.js";
 
 
 const I = (v) => indicateurs([...v].sort((a, b) => a - b));
-const deux = ["points", { min: 0, max: 20, grad: 2, valeurs: [8, 9, 11, 12], montre: ["moyenne", "ecart"] }];
+const deux = ["points", { min: 0, max: 20, valeurs: [8, 9, 11, 12], montre: ["moyenne", "ecart"] }];
 const lin4 = ["libre", { w: 360, h: 150, init: { a: 1, b: 0 }, curseurs: { a: { nom: "Multiplier par", min: 1, max: 3 }, b: { nom: "Ajouter", min: 0, max: 6 } }, dessine: (sc, s, x) => {
   const X = axe(sc, 0, 30, 120, 2), v = [2, 4, 6, 8], w = v.map((q) => s.a * q + s.b), i = I(v), j = I(w);
   sc.rect(X(j.moyenne - j.sigma), 62, X(j.moyenne + j.sigma) - X(j.moyenne - j.sigma), 58, B, { opacity: .15 }); v.forEach((q) => sc.rond(X(q), 40, 6, TRAIT)); w.forEach((q) => sc.rond(X(q), 92, 7, V)); sc.poly([[X(j.moyenne), 102], [X(j.moyenne) - 8, 116], [X(j.moyenne) + 8, 116]], O); sc.txt(330, 44, "avant", DOUX); sc.txt(330, 80, "après", V);
