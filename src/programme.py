@@ -1,4 +1,5 @@
-"""Leçons des programmes de spécialité mathématiques de la voie générale :
+"""Leçons des programmes de mathématiques, Seconde puis spécialité de la voie générale :
+- Seconde : BO n° 14 du 2 avril 2026, en vigueur depuis la rentrée 2026 (avec les automatismes, tirés du cahier) ;
 - Première : BO n° 14 du 2 avril 2026, en vigueur depuis la rentrée 2026 ;
 - Terminale : BO spécial n° 8 du 25 juillet 2019, en vigueur jusqu'à l'été 2027 (le nouveau arrive à la rentrée 2027).
 
@@ -19,11 +20,64 @@ class LeconProgramme:
     partie: str
     capacites: str  # codes MathALÉA séparés par des virgules, dans l'ordre d'affichage
     refs: str  # expression régulière : ne garder que ces exercices
-    niveau: str  # niveau MathALÉA : 1e, Terminale
+    niveau: str  # niveau MathALÉA : 2e, 1e, Terminale
 
     def garde(self, ref):
         return not self.refs or re.fullmatch(self.refs, ref) is not None
 
+
+_SECONDE = [
+    ("Nombres et calculs", [
+        ("Les ensembles de nombres", "ensembles_nombres", "2N10,2N14", ""),
+        ("Intervalles", "intervalles", "2N11,2N12", ""),
+        ("Valeur absolue et distance", "valeur_absolue", "2N13", ""),
+        ("Multiples, diviseurs et nombres premiers", "multiples", "2N20,2N21", ""),
+        ("Racines carrées", "racines_carrees", "2N50,2N51", ""),
+        ("Calculer avec des inégalités", "inegalites", "2L30", ""),
+        ("Équations produit et quotient", "produit_nul", "2L22", ""),
+    ]),
+    ("Fonctions", [
+        ("Fonctions et ensemble de définition", "domaine", "2F10,2F11,2F14,2F15,2F16,2F31", ""),
+        ("Résoudre avec une courbe", "graphique", "2F32", ""),
+        ("Fonctions carré, cube et valeur absolue", "carre_cube", "2F22", ""),
+        ("Fonctions inverse et racine carrée", "inverse_racine", "2F22", ""),
+        ("Fonctions paires et impaires", "parite", "", ""),
+        ("Résoudre avec les fonctions de référence", "equations_reference", "2F23", ""),
+        ("Variations et extremums", "variations_extremums", "2F40,2F41,2F42", ""),
+        ("Variations et signe d'une fonction affine", "variations_affines", "2F21", ""),
+        ("Tableaux de signes", "tableaux_signes", "2L31,2F33", ""),
+    ]),
+    ("Vecteurs et géométrie", [
+        ("Découvrir les vecteurs", "vecteurs", "2G20,2G21", ""),
+        ("Multiplier un vecteur, colinéarité", "colinearite", "2G23,2G24", ""),
+        ("Coordonnées d'un vecteur", "coordonnees_vecteurs", "2G25,2G26", ""),
+        ("Déterminant, alignement et parallélisme", "determinant", "2G27,2G33", ""),
+        ("Distance et milieu dans un repère", "distance_milieu", "2G12", ""),
+        ("Projeté orthogonal et triangle rectangle", "projete", "2G10,2G11", ""),
+    ]),
+    ("Droites du plan", [
+        ("Équation réduite d'une droite", "droites_reduites", "2G31", ""),
+        ("Vecteur directeur et équation cartésienne", "droites_cartesiennes", "2G32", ""),
+        ("Systèmes et intersection de droites", "systemes", "2G34", ""),
+    ]),
+    ("Information chiffrée et statistiques", [
+        ("Évolutions successives", "successives", "2I21", ""),
+        ("Évolution réciproque", "reciproque", "2I21", ""),
+        ("Moyenne et écart-type", "ecart_type", "2S20,2S21", ""),
+        ("Séries regroupées en classes", "classes", "", ""),
+        ("Tableaux croisés et fréquences", "tableaux_croises", "2S10,2S11", ""),
+    ]),
+    ("Probabilités", [
+        ("Événements, réunion et intersection", "evenements", "2P10", ""),
+        ("Probabilités conditionnelles et arbres", "conditionnelles", "2P20", ""),
+        ("Échantillons et simulation", "echantillonnage", "", ""),
+    ]),
+    ("Logique et Python", [
+        ("Ensembles et logique", "logique", "", ""),
+        ("Débuter en Python", "python_bases", "", ""),
+        ("Algorithmes de Seconde", "python_algos", "", ""),
+    ]),
+]
 
 _PREMIERE = [
     ("Algèbre", [
@@ -99,7 +153,7 @@ _TERMINALE = [
 ]
 
 PROGRAMME = {}
-for _prefixe, _niveau, _parties in (("1s", "1e", _PREMIERE), ("ts", "Terminale", _TERMINALE)):
+for _prefixe, _niveau, _parties in (("2s", "2e", _SECONDE), ("1s", "1e", _PREMIERE), ("ts", "Terminale", _TERMINALE)):
     _n = 0
     for _partie, _liste in _parties:
         for _titre, _module, _codes, _refs in _liste:
@@ -107,10 +161,25 @@ for _prefixe, _niveau, _parties in (("1s", "1e", _PREMIERE), ("ts", "Terminale",
             _slug = f"{_prefixe}-{_n:02d}"
             PROGRAMME[_slug] = LeconProgramme(_slug, _n, _titre, _module, _partie, _codes, _refs, _niveau)
 
-# Exercices de Première qui complètent les automatismes : chapitre du cahier -> capacités en plus
+# Exercices du programme qui complètent les automatismes : niveau -> chapitre du cahier -> capacités en plus
 COMPLEMENTS = {
-    "Fonctions affines": ["1Gen-E11", "1Tec-P12"],
-    "Évolution réciproque": ["1Gen-E21"],
-    "Fonctions images antécédents": ["1Tec-F10"],
-    "Repérage": ["1Tec-P10"],
+    "1e": {
+        "Fonctions affines": ["1Gen-E11", "1Tec-P12"],
+        "Évolution réciproque": ["1Gen-E21"],
+        "Fonctions images antécédents": ["1Tec-F10"],
+        "Repérage": ["1Tec-P10"],
+    },
+    "2e": {
+        "Proportions": ["2I10"],
+        "Pourcentages": ["2I11", "2I12"],
+        "Évolutions": ["2I20"],
+        "Fractions": ["2N30", "2N31", "2N32", "2N33"],
+        "Puissances": ["2N40", "2N41", "2N43", "2N44"],
+        "Différentes écritures": ["2N42"],
+        "Littéral élémentaire": ["2L10", "2L14"],
+        "Développer, factoriser": ["2L11", "2L12", "2L13"],
+        "Equations": ["2L20", "2L21"],
+        "Fonctions images antécédents": ["2F12", "2F13"],
+        "Courbe": ["2F30"],
+    },
 }

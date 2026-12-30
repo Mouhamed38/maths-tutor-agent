@@ -66,7 +66,7 @@ def connecte(view):
     return enveloppe
 
 
-AUTOMATISMES = "Automatismes pour l'épreuve de Première"
+AUTOMATISMES = {"2e": "Automatismes", "1e": "Automatismes pour l'épreuve de Première"}
 
 
 def module_de(fiche):
@@ -93,8 +93,8 @@ def fiche_ou_404(slug):
 
 def exercices_de(fiche):
     codes = [c for c in (fiche.capacites or "").split(",") if c]
-    if fiche.slug not in PROGRAMME and fiche.niveau == "1e":
-        codes += COMPLEMENTS.get(fiche.chapitre, [])
+    if fiche.slug not in PROGRAMME:
+        codes += COMPLEMENTS.get(fiche.niveau, {}).get(fiche.chapitre, [])
     if not codes:
         return []
     if fiche.slug in PROGRAMME:
@@ -245,9 +245,7 @@ def parcours():
         if fiche.slug in PROGRAMME:
             partie = fiche.partie
         else:
-            partie = CHAPITRES[fiche.chapitre][1]
-            if niveau == "1e":
-                partie = f"{AUTOMATISMES} : {partie}"
+            partie = f"{AUTOMATISMES[niveau]} : {CHAPITRES[fiche.chapitre][1]}"
         parties.setdefault(partie, []).append((fiche, progres.get(fiche.slug)))
     return render_template("lecons.html", niveau=niveau, niveaux=NIVEAUX, parties=parties, conseillee=conseillee and conseillee.slug,
                            serie=serie_de_jours(sid) if sid else 0, points=total_points(sid) if sid else 0)

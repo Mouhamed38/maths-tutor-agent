@@ -38,7 +38,7 @@ try {
   } else if (D.vue === "cartes") {
     const { cartes } = await import("./chapitre.js"); cartes(racine, L, D);
   } else {
-    const etapes = [...L.etapes, ...(D.niveau !== "2e" ? L.defi : [])];
+    const etapes = [...L.etapes, ...(D.slug.startsWith("2e-") ? [] : L.defi)];
     const lancer = (depart, acquis = []) => jouer({
       racine, etapes, depart, acquis, enregistre,
       fin: ({ etoiles, premiers, questions }) => h("section", { class: "l-carte-etape l-fin" },

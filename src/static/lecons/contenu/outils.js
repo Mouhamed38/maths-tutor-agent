@@ -58,3 +58,15 @@ export const cases = (valeurs, { n0 = 0, u = "u", haut = "numéro", avance, lect
     }
     x.lire(s.k < 0 ? "Touche une case." : lecture ? lecture(s.k + n0, valeurs[s.k], s) : `$${u}_{${s.k + n0}} = ${fr(valeurs[s.k], 3)}$ : le nombre de la case numéro ${s.k + n0}`);
   } }];
+/** Axe gradué dans une figure « libre » ; renvoie la fonction qui place un nombre. */
+export const axe = (sc, min, max, y, grad = 1, etiq = (v) => fr(v)) => {
+  const X = (v) => 25 + 310 * (v - min) / (max - min); sc.seg(10, y, 350, y); sc.chemin(`M344 ${y - 5}L351 ${y}L344 ${y + 5}`, TRAIT);
+  for (let i = 0; i <= Math.round((max - min) / grad); i++) { const v = min + i * grad; sc.seg(X(v), y - 5, X(v), y + 5, TRAIT); sc.txt(X(v), y + 20, etiq(v), DOUX, { "font-size": 10 }); }
+  return X;
+};
+/** Crochet dessiné en x ; sens 1 : [ , sens -1 : ] */
+export const crochet = (sc, x, y, sens, c) => sc.chemin(`M${x + 6 * sens} ${y - 13}L${x} ${y - 13}L${x} ${y + 13}L${x + 6 * sens} ${y + 13}`, c, { "stroke-width": 3 });
+/** Position du doigt -> nombre de l'axe, accroché aux graduations */
+export const surAxe = (u, min, max, pas = 1) => Math.min(max, Math.max(min, Math.round((min + (u - 25) / 310 * (max - min)) / pas) * pas));
+/** Écriture d'un intervalle : g et d disent si la borne est comprise ; ±Infinity acceptés */
+export const intTex = (a, b, g, d) => `${g ? "[" : "]"}${a === -Infinity ? "-\\infty" : fr(a)}\\,;${b === Infinity ? "+\\infty" : fr(b)}${d ? "]" : "["}`;
