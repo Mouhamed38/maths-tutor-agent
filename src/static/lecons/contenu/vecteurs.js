@@ -1,0 +1,55 @@
+import { r, E, choix, but, paires, pas, partie, exemple, cours, formule, methode } from "../dsl.js";
+import { V, B, G, O, R, TRAIT, ENCRE, plan, trajet } from "./outils.js";
+
+
+const P = (x, y) => ({ x, y }), som = (a, b) => P(a.x + b.x, a.y + b.y), dif = (a, b) => P(b.x - a.x, b.y - a.y), eg = (a, b) => a.x === b.x && a.y === b.y;
+const T = [P(1, 1), P(4, 1), P(2, 3)];
+const glisse = plan({ pts: { B: [6, 5, O, ""] }, avant: (d, s) => { const v = dif(T[0], s.B); d.poly(T, V, { opacity: .7 }); d.poly(T.map((q) => som(q, v)), G, { opacity: .7 }); T.forEach((q) => d.fl(q, som(q, v), O)); }, lecture: (s) => `Chaque point avance de : ${trajet(s.B.x - 1, s.B.y - 1)}` });
+const egaux = plan({ pts: { D: [9, 3, O] }, avant: (d, s) => { const A = P(2, 2), B = P(5, 6), C = P(8, 1); d.fl(A, B, V); d.fl(C, s.D, O); d.pt(A, "A", V, -12, 5); d.pt(B, "B", V); d.pt(C, "C", O, -4, 20); }, lecture: (s) => `De A à B : ${trajet(3, 4)}.<br>De C à D : ${trajet(s.D.x - 8, s.D.y - 1)}.` });
+const quatre = plan({ avant: (d) => { d.fl(P(1, 6), P(4, 8), V, "a"); d.fl(P(6, 6), P(9, 8), B, "b"); d.fl(P(13, 8), P(10, 6), G, "c"); d.fl(P(1, 1), P(7, 5), O, "d"); d.fl(P(9, 4), P(12, 2), R, "e"); }, h: 9 });
+const chasles = plan({ pts: { B: [6, 7, G], C: [12, 3, B] }, avant: (d, s) => { const A = P(2, 2); d.fl(A, s.B, G); d.fl(s.B, s.C, B); d.fl(A, s.C, O, "", { "stroke-dasharray": "7 6" }); d.pt(A, "A", ENCRE, -12, 5); }, lecture: (s) => `A vers B : ${trajet(s.B.x - 2, s.B.y - 2)}.<br>B vers C : ${trajet(s.C.x - s.B.x, s.C.y - s.B.y)}.<br>En tout, A vers C : **${trajet(s.C.x - 2, s.C.y - 2)}**.` });
+const somme = plan({ pts: { M: [5, 5, O] }, avant: (d, s) => { const A = P(3, 2); d.fl(P(9, 6), P(13, 7), V, "u"); d.fl(P(10, 2), P(11, 5), B, "v"); d.fl(A, s.M, O); d.pt(A, "A", ENCRE, -12, 5); }, lecture: (s) => `De A à M : ${trajet(s.M.x - 3, s.M.y - 2)}` });
+
+export const intro = {
+  pourquoi: "« Avance de 3 cases et monte de 2. » Avec cette consigne, on peut déplacer un personnage dans un jeu vidéo, un meuble sur un plan ou un avion sur une carte. Un vecteur, c'est exactement cela : une consigne de déplacement.",
+  savoir: ["comprendre ce qu'est un vecteur ;", "reconnaître des vecteurs égaux ;", "additionner des vecteurs avec la relation de Chasles."],
+  avant: ["Un parallélogramme a ses côtés opposés parallèles et de même longueur."],
+};
+export const etapes = [
+  ...partie("1. Un déplacement", [
+    { titre: "Glisser une figure", ...E("Le triangle violet glisse et devient le triangle vert. Il ne tourne pas, il ne change pas de taille. Déplace le point orange.", glisse, choix("Que remarques-tu sur les trois flèches ?", ["Elles donnent toutes le même déplacement", "Elles sont toutes différentes", "Elles partent du même point"], 0, "Chaque point avance de la même façon. Ce glissement s'appelle une **translation**.")) },
+    cours("Le vecteur", r`La consigne « 5 vers la droite et 4 vers le haut » s'appelle un **vecteur**. On la dessine avec une flèche.` + "\n\n" + r`La flèche qui va de $A$ à $B$ se note $\overrightarrow{AB}$. On lit « vecteur AB ». $A$ est le départ, $B$ est l'arrivée.` + "\n\n" + r`On peut aussi donner un nom court à un vecteur : $\vec u$.`),
+    { titre: "L'ordre compte", ...E(r`$\overrightarrow{AB}$ va de $A$ à $B$. $\overrightarrow{BA}$ fait le chemin inverse : même longueur, sens contraire. On dit que ce sont deux vecteurs **opposés**, et on écrit $\overrightarrow{BA} = -\overrightarrow{AB}$.`, null, choix(r`$\overrightarrow{AB}$ avance de 3 et monte de 2. Que fait $\overrightarrow{BA}$ ?`, ["Il recule de 3 et descend de 2", "Il avance de 3 et monte de 2", "Il avance de 2 et monte de 3"], 0, "On revient sur ses pas.")) },
+  ]),
+  ...partie("2. Des vecteurs égaux", [
+    { titre: "La même consigne ailleurs", ...E("La flèche violette va de A à B. On veut le même déplacement en partant de C.", egaux, but(r`Place $D$ pour que $\overrightarrow{CD} = \overrightarrow{AB}$.`, (s) => s.D.x === 11 && s.D.y === 5, { D: { x: 11, y: 5 } }, "Même consigne : 3 vers la droite et 4 vers le haut. Les deux flèches sont **un seul et même vecteur**, dessiné à deux endroits.")) },
+    cours("Trois choses à comparer", "Deux vecteurs sont égaux quand ils ont :\n\n1. la même **direction** : les flèches sont parallèles ;\n\n2. le même **sens** : elles pointent du même côté ;\n\n3. la même **longueur**, qu'on appelle la **norme**.\n\nL'endroit où on dessine la flèche ne compte pas."),
+    { titre: "Laquelle ?", ...E("Compte les carreaux de chaque flèche.", quatre, choix(r`Quel vecteur est égal à $\vec a$ ?`, [r`$\vec b$`, r`$\vec c$`, r`$\vec d$`, r`$\vec e$`], 0, r`$\vec a$ et $\vec b$ : 3 à droite, 2 en haut. $\vec c$ est l'opposé. $\vec d$ a la même direction, mais il est deux fois plus long.`, { 1: "Regarde la pointe : il va dans l'autre sens.", 2: "Compte : 6 à droite et 4 en haut." })) },
+    { titre: "Un parallélogramme caché", ...E(r`Si $\overrightarrow{AB} = \overrightarrow{DC}$, alors les côtés $[AB]$ et $[DC]$ sont parallèles et de même longueur.`, plan({ avant: (d) => { const A = P(3, 2), B = P(6, 6), D = P(9, 2), C = P(12, 6); d.poly([A, B, C, D], "rgba(154,143,255,.15)", { stroke: TRAIT, "stroke-width": 2 }); d.fl(A, B, V); d.fl(D, C, V); d.pt(A, "A", ENCRE, -12, 5); d.pt(B, "B"); d.pt(C, "C"); d.pt(D, "D", ENCRE, 12, 5); }, h: 8 }), choix("Que peut-on dire de $ABCD$ ?", ["C'est un parallélogramme", "C'est toujours un carré", "Rien"], 0, r`Attention à l'ordre des lettres : on tourne autour de la figure, $A$, $B$, $C$, $D$. D'où $\overrightarrow{AB} = \overrightarrow{DC}$, et pas $\overrightarrow{CD}$.`)) },
+  ]),
+  ...partie("3. Additionner des déplacements", [
+    { titre: "Passer par une étape", ...E("On va de A à B, puis de B à C. La flèche orange va directement de A à C. Déplace B et C.", chasles, choix("Quand on déplace seulement B, que devient la flèche orange ?", ["Elle ne change pas", "Elle change aussi", "Elle disparaît"], 0, "Peu importe l'étape : on part de A et on arrive en C.")) },
+    cours("La relation de Chasles", "Faire deux déplacements à la suite, c'est les **additionner** :\n\n" + r`$$\overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$$` + "\n\nLa lettre du milieu, B, est l'arrivée du premier et le départ du second. Elle disparaît.\n\nComme un trajet Paris → Lyon, puis Lyon → Marseille : en tout, Paris → Marseille."),
+    { titre: "À toi", ...E("", null, paires("Associe chaque somme à son résultat.", [[r`$\overrightarrow{MN} + \overrightarrow{NP}$`, r`$\overrightarrow{MP}$`], [r`$\overrightarrow{PN} + \overrightarrow{NM}$`, r`$\overrightarrow{PM}$`], [r`$\overrightarrow{MP} + \overrightarrow{PN}$`, r`$\overrightarrow{MN}$`], [r`$\overrightarrow{MN} + \overrightarrow{NM}$`, r`$\vec 0$`]], r`Aller puis revenir : on n'a pas bougé. C'est le **vecteur nul**, noté $\vec 0$.`)) },
+    { titre: "Mettre bout à bout", ...E(r`Pour ajouter $\vec u$ et $\vec v$, on place la seconde flèche **au bout** de la première. Ici, on part de A.`, somme, but(r`Place $M$ pour que $\overrightarrow{AM} = \vec u + \vec v$.`, (s) => s.M.x === 8 && s.M.y === 6, { M: { x: 8, y: 6 } }, r`$\vec u$ : 4 à droite, 1 en haut. $\vec v$ : 1 à droite, 3 en haut. En tout : 5 à droite, 4 en haut.`, "Compte les carreaux de u, puis ceux de v, et additionne.")) },
+    exemple("Simplifier une expression", r`Simplifier $\overrightarrow{AB} - \overrightarrow{CB}$.`, [[r`$-\overrightarrow{CB} = \overrightarrow{BC}$`, "Un signe moins retourne la flèche : on échange les deux lettres."], [r`$\overrightarrow{AB} + \overrightarrow{BC}$`, "La lettre B se suit : Chasles s'applique."], [r`$\overrightarrow{AC}$`, "C'est fini."]]),
+    { titre: "À toi", ...E("", null, choix(r`Simplifie $\overrightarrow{KL} - \overrightarrow{ML}$.`, [r`$\overrightarrow{KM}$`, r`$\overrightarrow{MK}$`, r`$\overrightarrow{LM}$`], 0, r`$-\overrightarrow{ML} = \overrightarrow{LM}$, puis $\overrightarrow{KL} + \overrightarrow{LM} = \overrightarrow{KM}$.`)) },
+  ]),
+];
+export const defi = [E("**Défi.** On peut glisser une lettre au milieu d'un vecteur : c'est Chasles à l'envers.", null, choix(r`$ABCD$ est un parallélogramme. Combien vaut $\overrightarrow{AB} + \overrightarrow{AD}$ ?`, [r`$\overrightarrow{AC}$`, r`$\overrightarrow{BD}$`, r`$\vec 0$`], 0, r`Dans le parallélogramme, $\overrightarrow{AD} = \overrightarrow{BC}$. Donc $\overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$ : c'est la diagonale.`))];
+export const fiche = {
+  idee: "Un vecteur est un déplacement : une direction, un sens et une longueur. L'endroit où on le dessine ne compte pas.",
+  cours: [["Vecteurs égaux", r`Même direction, même sens, même norme. $\overrightarrow{AB} = \overrightarrow{DC}$ veut dire que $ABCD$ est un parallélogramme (éventuellement aplati).`], ["Vecteur opposé", r`$-\overrightarrow{AB} = \overrightarrow{BA}$`], ["Vecteur nul", r`$\overrightarrow{AA} = \vec 0$`], ["Relation de Chasles", r`$$\overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$$`], ["Règle du parallélogramme", r`$\overrightarrow{AB} + \overrightarrow{AD} = \overrightarrow{AC}$ quand $ABCD$ est un parallélogramme.`]],
+  methodes: [["Additionner deux vecteurs sur un dessin", ["Trace le premier.", "Trace le second au bout du premier.", "La somme va du départ du premier à l'arrivée du second."], ""], ["Simplifier avec Chasles", ["Remplace les moins en retournant les lettres.", "Range pour que les lettres se suivent.", "Garde la première et la dernière lettre."], r`$\overrightarrow{AB} - \overrightarrow{CB} = \overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$`]],
+  pieges: [[r`Confondre $\overrightarrow{AB}$ et $AB$.`, "Avec la flèche : un déplacement. Sans la flèche : une longueur."], [r`$ABCD$ parallélogramme : $\overrightarrow{AB} = \overrightarrow{CD}$.`, r`C'est $\overrightarrow{AB} = \overrightarrow{DC}$.`], [r`Utiliser Chasles avec $\overrightarrow{AB} + \overrightarrow{AC}$.`, "Les lettres ne se suivent pas."]],
+  test: [[r`$\overrightarrow{EF} + \overrightarrow{FG}$ ?`, r`$\overrightarrow{EG}$`], [r`L'opposé de $\overrightarrow{MN}$ ?`, r`$\overrightarrow{NM}$`], [r`$\overrightarrow{AB} + \overrightarrow{BA}$ ?`, r`$\vec 0$`]],
+};
+export const cartes = [
+  formule("Relation de Chasles", r`$\overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$`),
+  formule("Quand deux vecteurs sont-ils égaux ?", "Même direction, même sens, même longueur"),
+  formule(r`$ABCD$ est un parallélogramme : quelle égalité de vecteurs ?`, r`$\overrightarrow{AB} = \overrightarrow{DC}$`),
+  formule(r`$-\overrightarrow{AB} =$ ?`, r`$\overrightarrow{BA}$`),
+  methode(r`Simplifier $\overrightarrow{AB} - \overrightarrow{CB}$`, [r`Je retourne : $-\overrightarrow{CB} = \overrightarrow{BC}$`, r`$\overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$`]),
+];
+export const retenir = ["Un vecteur est un déplacement : direction, sens, longueur.", r`Chasles : $\overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$`, r`$\overrightarrow{AB} = \overrightarrow{DC}$ : $ABCD$ est un parallélogramme.`];
+export const labo = chasles;

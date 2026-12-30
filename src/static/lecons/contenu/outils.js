@@ -100,3 +100,20 @@ export const tabVar = (xs, ys, fl, { nom = "f", lecture } = {}) => ["libre", { w
   });
   x.lire(lecture ? lecture(s) : fl ? "" : "Touche une case pour mettre ou retourner une flèche.");
 } }];
+/** Plan quadrillé sans axes. pts = {A: [x, y, couleur]} points à déplacer ; s.A = {x, y} ; dessine(d, s) : d.fl (flèche), d.pt, d.seg, d.poly, d.txt */
+export const plan = ({ pts = {}, w = 15, h = 9, avant, apres, lecture, init = {}, ...p }) => ["libre", { w: 360, h: 24 * h, init: { ...Object.fromEntries(Object.entries(pts).map(([n, [x, y]]) => [n, { x, y }])), ...init }, dessine: (sc, s, x) => {
+  const X = (v) => 24 * v, Y = (v) => 24 * (h - v);
+  for (let i = 0; i <= w; i++) sc.seg(X(i), 0, X(i), 24 * h, "#1f2338", { "stroke-width": 1 }); for (let j = 0; j <= h; j++) sc.seg(0, Y(j), 360, Y(j), "#1f2338", { "stroke-width": 1 });
+  const d = { sc, X, Y, seg: (a, b, c = TRAIT, plus = {}) => sc.seg(X(a.x), Y(a.y), X(b.x), Y(b.y), c, plus), poly: (l, c, plus = {}) => sc.poly(l.map((q) => [X(q.x), Y(q.y)]), c, plus),
+    pt: (a, nom, c = ENCRE, dx = 0, dy = -11) => { sc.rond(X(a.x), Y(a.y), 4.5, c); if (nom) sc.txt(X(a.x) + dx, Y(a.y) + dy, nom, c, { "font-weight": 700 }); }, txt: (a, t, c = DOUX, plus = {}) => sc.txt(X(a.x), Y(a.y), t, c, plus),
+    fl: (a, b, c = V, nom = "", plus = {}) => {
+      const x1 = X(a.x), y1 = Y(a.y), x2 = X(b.x), y2 = Y(b.y), L = Math.hypot(x2 - x1, y2 - y1), t = Math.atan2(y2 - y1, x2 - x1); if (L < 2) return;
+      sc.seg(x1, y1, x2 - 8 * Math.cos(t), y2 - 8 * Math.sin(t), c, { "stroke-width": 3, ...plus }); sc.poly([[x2, y2], [x2 - 12 * Math.cos(t - .42), y2 - 12 * Math.sin(t - .42)], [x2 - 12 * Math.cos(t + .42), y2 - 12 * Math.sin(t + .42)]], c);
+      if (nom) sc.txt((x1 + x2) / 2 + 13 * Math.sin(t), (y1 + y2) / 2 - 13 * Math.cos(t) + 4, nom, c, { "font-weight": 700, "font-size": 15 });
+    } };
+  avant?.(d, s);
+  for (const [n, [, , c = O, nom = n]] of Object.entries(pts)) { sc.poignee(n, X(s[n].x), Y(s[n].y), (u, v) => { x.s[n] = { x: Math.min(w - 1, Math.max(1, Math.round(u / 24))), y: Math.min(h - 1, Math.max(1, Math.round(h - v / 24))) }; x.touche(); }, { c, pas: 24, nom: n }); if (nom) sc.txt(X(s[n].x) + 14, Y(s[n].y) - 13, nom, c, { "font-weight": 700 }); }
+  apres?.(d, s); if (lecture) x.lire(lecture(s));
+}, ...p }];
+/** « 3 vers la droite et 2 vers le haut » */
+export const trajet = (x, y) => { const h = x ? `${Math.abs(x)} vers la ${x > 0 ? "droite" : "gauche"}` : "", v = y ? `${Math.abs(y)} vers le ${y > 0 ? "haut" : "bas"}` : ""; return h && v ? `${h} et ${v}` : h || v || "on ne bouge pas"; };
