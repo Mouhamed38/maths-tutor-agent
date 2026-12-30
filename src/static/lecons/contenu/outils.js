@@ -70,3 +70,33 @@ export const crochet = (sc, x, y, sens, c) => sc.chemin(`M${x + 6 * sens} ${y - 
 export const surAxe = (u, min, max, pas = 1) => Math.min(max, Math.max(min, Math.round((min + (u - 25) / 310 * (max - min)) / pas) * pas));
 /** Écriture d'un intervalle : g et d disent si la borne est comprise ; ±Infinity acceptés */
 export const intTex = (a, b, g, d) => `${g ? "[" : "]"}${a === -Infinity ? "-\\infty" : fr(a)}\\,;${b === Infinity ? "+\\infty" : fr(b)}${d ? "]" : "["}`;
+/** Tableau de signes à remplir : on touche une case pour changer son signe. xs = nombres de la première ligne (sans les infinis) ;
+    lignes = [{nom, s: signes donnés ou absents, z: indices où ça vaut 0, i: indices interdits}] ; s.c = signes de chaque ligne (0 : à remplir) */
+export const tabSignes = (xs, lignes, { lecture, bords = ["−∞", "+∞"] } = {}) => ["libre", { w: 360, h: 34 + 36 * lignes.length, init: { c: lignes.map((l) => l.s || Array(xs.length + 1).fill(0)) }, dessine: (sc, s, x) => {
+  const g = 92, l = (356 - g) / (xs.length + 1), X = (i) => g + l * (i + 1);
+  sc.rect(2, 2, 356, 30 + 36 * lignes.length, "none", { stroke: TRAIT, rx: 8, "stroke-width": 1.5 }); sc.seg(g, 2, g, 32 + 36 * lignes.length, TRAIT, { "stroke-width": 1.5 });
+  sc.txt(g / 2, 22, "x", DOUX, { "font-style": "italic" }); sc.txt(g + 15, 22, bords[0], DOUX, { "font-size": 11 }); sc.txt(343, 22, bords[1], DOUX, { "font-size": 11 }); xs.forEach((v, i) => sc.txt(X(i), 22, typeof v === "number" ? fr(v) : v, O, { "font-weight": 700 }));
+  lignes.forEach((li, j) => {
+    const y = 32 + 36 * j; sc.seg(2, y, 358, y, TRAIT, { "stroke-width": 1.5 }); sc.txt(g / 2, y + 23, li.nom, ENCRE, { "font-size": li.nom.length > 11 ? 10 : 12, "font-weight": 700 });
+    for (let k = 0; k <= xs.length; k++) {
+      const v = s.c[j][k];
+      if (!li.s) sc.clic(sc.rect(g + l * k + 12, y + 5, l - 24, 26, v ? (v > 0 ? "#173a31" : "#3a1f27") : FOND, { rx: 7, stroke: TRAIT, "stroke-dasharray": v ? null : "4 4" }), `c${j}_${k}`, () => { x.s.c = s.c.map((r0, a) => a === j ? r0.map((w, b) => b === k ? (w > 0 ? -1 : 1) : w) : r0); x.touche(); }, `${li.nom}, case ${k + 1}`);
+      sc.txt(g + l * (k + .5), y + 25, v ? (v > 0 ? "+" : "−") : "?", v ? (v > 0 ? G : R) : DOUX, { "font-size": 20, "font-weight": 700, "pointer-events": "none" });
+    }
+    xs.forEach((_, i) => { if (li.i?.includes(i)) for (const e of [-2, 2]) sc.seg(X(i) + e, y, X(i) + e, y + 36, R, { "stroke-width": 1.5 }); else { sc.seg(X(i), y, X(i), y + 36, TRAIT, { "stroke-width": 1, "stroke-dasharray": "2 4" }); if (li.z?.includes(i)) sc.txt(X(i), y + 24, "0", ENCRE, { "font-weight": 700 }); } });
+  });
+  x.lire(lecture ? lecture(s) : lignes.some((l) => !l.s) ? "Touche une case pour mettre + ou −." : "");
+} }];
+/** Tableau de variations. xs, ys = textes (ys[i] = null : valeur interdite) ; fl = sens des flèches ; si fl est absent, l'élève touche les flèches : s.f */
+export const tabVar = (xs, ys, fl, { nom = "f", lecture } = {}) => ["libre", { w: 360, h: 122, init: { f: fl || Array(xs.length - 1).fill(0) }, dessine: (sc, s, x) => {
+  const X = (i) => 72 + 264 * i / (xs.length - 1), l = 264 / (xs.length - 1);
+  sc.rect(2, 2, 356, 118, "none", { stroke: TRAIT, rx: 8, "stroke-width": 1.5 }); sc.seg(48, 2, 48, 120, TRAIT, { "stroke-width": 1.5 }); sc.seg(2, 32, 358, 32, TRAIT, { "stroke-width": 1.5 }); sc.txt(25, 22, "x", DOUX, { "font-style": "italic" }); sc.txt(25, 81, nom, DOUX, { "font-style": "italic" });
+  const haut = xs.map((_, i) => { const a = s.f[i - 1], b = s.f[i]; return a ? (a > 0 ? 1 : 0) : b ? (b < 0 ? 1 : 0) : .5; });
+  xs.forEach((v, i) => { sc.txt(X(i), 22, typeof v === "number" ? fr(v) : v, O, { "font-weight": 700 }); if (ys[i] === null) for (const e of [-2, 2]) sc.seg(X(i) + e, 32, X(i) + e, 120, R, { "stroke-width": 1.5 }); else sc.txt(X(i), 107 - 56 * haut[i], typeof ys[i] === "number" ? fr(ys[i]) : ys[i], ENCRE, { "font-weight": 700 }); });
+  s.f.forEach((f, i) => {
+    const a = X(i) + 22, b = X(i + 1) - 22, y1 = f > 0 ? 98 : 54, y2 = f > 0 ? 54 : 98;
+    if (f) { sc.seg(a, y1, b, y2, f > 0 ? G : R, { "stroke-width": 3 }); const t = Math.atan2(y2 - y1, b - a); sc.poly([[b, y2], [b - 11 * Math.cos(t - .45), y2 - 11 * Math.sin(t - .45)], [b - 11 * Math.cos(t + .45), y2 - 11 * Math.sin(t + .45)]], f > 0 ? G : R); } else sc.txt((a + b) / 2, 84, "?", DOUX, { "font-size": 20 });
+    if (!fl) sc.clic(sc.rect(X(i) + 16, 40, l - 32, 72, "transparent", { rx: 8, stroke: TRAIT, "stroke-dasharray": "4 4" }), "f" + i, () => { x.s.f = s.f.map((v, k) => k === i ? (v > 0 ? -1 : 1) : v); x.touche(); }, `Flèche ${i + 1}`);
+  });
+  x.lire(lecture ? lecture(s) : fl ? "" : "Touche une case pour mettre ou retourner une flèche.");
+} }];

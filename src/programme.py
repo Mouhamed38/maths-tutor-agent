@@ -39,8 +39,8 @@ _SECONDE = [
     ("Fonctions", [
         ("Fonctions et ensemble de définition", "domaine", "2F10,2F11,2F14,2F15,2F16,2F31", ""),
         ("Résoudre avec une courbe", "graphique", "2F32", ""),
-        ("Fonctions carré, cube et valeur absolue", "carre_cube", "2F22", ""),
-        ("Fonctions inverse et racine carrée", "inverse_racine", "2F22", ""),
+        ("Fonctions carré, cube et valeur absolue", "carre_cube", "2F22", r"2F22-(?!5|flash[24]).*"),
+        ("Fonctions inverse et racine carrée", "inverse_racine", "2F22", r"2F22-(?!2|flash[13]).*"),
         ("Fonctions paires et impaires", "parite", "", ""),
         ("Résoudre avec les fonctions de référence", "equations_reference", "2F23", ""),
         ("Variations et extremums", "variations_extremums", "2F40,2F41,2F42", ""),
@@ -48,8 +48,8 @@ _SECONDE = [
         ("Tableaux de signes", "tableaux_signes", "2L31,2F33", ""),
     ]),
     ("Vecteurs et géométrie", [
-        ("Découvrir les vecteurs", "vecteurs", "2G20,2G21", ""),
-        ("Multiplier un vecteur, colinéarité", "colinearite", "2G23,2G24", ""),
+        ("Découvrir les vecteurs", "vecteurs", "2G20,2G23", r"2G20.*|2G23-3"),
+        ("Multiplier un vecteur, colinéarité", "colinearite", "2G21,2G23,2G24", r"2G21.*|2G23-2|2G24.*"),
         ("Coordonnées d'un vecteur", "coordonnees_vecteurs", "2G25,2G26", ""),
         ("Déterminant, alignement et parallélisme", "determinant", "2G27,2G33", ""),
         ("Distance et milieu dans un repère", "distance_milieu", "2G12", ""),
@@ -61,10 +61,10 @@ _SECONDE = [
         ("Systèmes et intersection de droites", "systemes", "2G34", ""),
     ]),
     ("Information chiffrée et statistiques", [
-        ("Évolutions successives", "successives", "2I21", ""),
-        ("Évolution réciproque", "reciproque", "2I21", ""),
-        ("Moyenne et écart-type", "ecart_type", "2S20,2S21", ""),
-        ("Séries regroupées en classes", "classes", "", ""),
+        ("Évolutions successives", "successives", "2I21", r"2I21-(?!2).*"),
+        ("Évolution réciproque", "reciproque", "2I21", r"2I21-2"),
+        ("Moyenne et écart-type", "ecart_type", "2S20", r"2S20-(10|12|flash2)"),
+        ("Séries regroupées en classes", "classes", "2S20", r"2S20-[19]"),
         ("Tableaux croisés et fréquences", "tableaux_croises", "2S10,2S11", ""),
     ]),
     ("Probabilités", [
@@ -181,5 +181,6 @@ COMPLEMENTS = {
         "Equations": ["2L20", "2L21"],
         "Fonctions images antécédents": ["2F12", "2F13"],
         "Courbe": ["2F30"],
+        "Statistiques Calculer": ["2S20"],
     },
 }
