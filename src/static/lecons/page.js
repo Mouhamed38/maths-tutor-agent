@@ -8,7 +8,7 @@ const racine = document.getElementById("lecon");
 
 let file = Promise.resolve(); // les envois partent l'un après l'autre, dans l'ordre
 // Le professeur n'a pas de compte élève : sa position reste dans son navigateur
-const cle = `essai-prof:${D.slug}`;
+const cle = `essai-prof-2:${D.slug}`; // 2 : leçons réécrites le 30/12/2026, les anciennes positions ne valent plus rien
 const local = () => { try { return JSON.parse(localStorage.getItem(cle)) || { depart: 0, acquis: [] }; } catch { return { depart: 0, acquis: [] }; } };
 const noterIci = (d) => {
   const l = local(); l.depart = d.fin ? 0 : d.suivante;
@@ -16,7 +16,7 @@ const noterIci = (d) => {
   try { localStorage.setItem(cle, JSON.stringify(l)); } catch { /* stockage refusé : tant pis pour la reprise */ }
 };
 const enregistre = (d) => {
-  if (!D.enregistrer) { if (!D.vue === "figure") noterIci(d); return; }
+  if (!D.enregistrer) { if (D.vue !== "figure") noterIci(d); return; }
   file = file.then(() => fetch(D.enregistrer, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d), keepalive: true }))
     .then((r) => { if (!r.ok) throw new Error(r.status); document.getElementById("hors-ligne")?.remove(); })
     .catch(() => { if (!document.getElementById("hors-ligne")) document.body.prepend(h("p", { id: "hors-ligne", class: "alert-banner", role: "status" }, "Ta progression n'est pas enregistrée : vérifie ta connexion.")); });

@@ -20,7 +20,7 @@ from werkzeug.utils import secure_filename
 from langchain_mistralai import ChatMistralAI
 from langchain_core.messages import SystemMessage, HumanMessage
 
-from src.models import db, Student, Card, StudentCardState, ReviewLog, Exercise, ExerciseSubmission, MathaleaExercise, FicheCours
+from src.models import db, Student, Card, StudentCardState, ReviewLog, Exercise, ExerciseSubmission, MathaleaExercise, FicheCours, LeconProgres
 from src import mathalea
 from src import comptes, rappels
 from src.cartes import (MODELES, a_revoir, cartes_et_etats, en_texte, lecon_du_chapitre, prochaine_revision,
@@ -92,9 +92,20 @@ def ensure_columns():
                     raise
 
 
+# Leçons réécrites ce jour-là (UTC) : une position notée avant désigne un écran qui n'existe plus.
+LECONS_REECRITES = datetime(2026, 12, 30, 18, 40)
+
+
+def oublier_anciennes_positions():
+    """Les leçons commencées avant la réécriture repartent du début ; points et étoiles sont gardés."""
+    LeconProgres.query.filter(LeconProgres.maj_le < LECONS_REECRITES, LeconProgres.etape > 0).update({"etape": 0})
+    db.session.commit()
+
+
 with app.app_context():
     db.create_all()
     ensure_columns()
+    oublier_anciennes_positions()
 
 
 
