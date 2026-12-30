@@ -102,3 +102,4 @@ button[aria-pressed="true"]:is(.l-carte, .l-choix *, .l-paires *) { border-color
   .onglets-chapitre, .sans-papier, .l-entete a, .f-feuille .l-figure, .f-feuille .l-lien, .credit { display: none !important; } .f-pieges .non { color: #a3262b; }
   .f-methode, .f-pieges li, .f-test details, .f-cours dd { break-inside: avoid; } .f-bloc h2 { break-after: avoid; }
 }
+.l-texte p, .l-enonce { overflow-x: auto; overflow-y: hidden; } .l-texte .katex-display { margin: .5em 0; }
