@@ -117,3 +117,15 @@ export const plan = ({ pts = {}, w = 15, h = 9, avant, apres, lecture, init = {}
 }, ...p }];
 /** « 3 vers la droite et 2 vers le haut » */
 export const trajet = (x, y) => { const h = x ? `${Math.abs(x)} vers la ${x > 0 ? "droite" : "gauche"}` : "", v = y ? `${Math.abs(y)} vers le ${y > 0 ? "haut" : "bas"}` : ""; return h && v ? `${h} et ${v}` : h || v || "on ne bouge pas"; };
+/** Deux ensembles qui se croisent, zones à toucher. s.z = zones allumées parmi "A", "AB", "B", "0" ; el = {zone: texte ou liste de textes} */
+export const venn = ({ nA = "A", nB = "B", el = {}, z = [], lecture } = {}) => ["libre", { w: 360, h: 205, init: { z }, dessine: (sc, s, x) => {
+  const F = [["0", "M8 8H352V197H8Z"], ["A", "M180 45A75 75 0 1 0 180 165A75 75 0 0 1 180 45Z"], ["AB", "M180 45A75 75 0 0 1 180 165A75 75 0 0 1 180 45Z"], ["B", "M180 45A75 75 0 1 1 180 165A75 75 0 0 0 180 45Z"]], ou = { 0: [[28, 178], [330, 178], [330, 34], [180, 186]], A: [[92, 78], [92, 134], [122, 106], [74, 106]], AB: [[180, 84], [180, 128], [180, 106]], B: [[268, 78], [268, 134], [238, 106], [286, 106]] };
+  for (const [k, p] of F) { const on = s.z.includes(k), n = sc.chemin(p, on ? O : TRAIT, { fill: on ? "rgba(255,181,71,.38)" : k === "0" ? "#12152a" : "#1a1e38", "stroke-width": 2 }); sc.clic(n, k, () => { x.s.z = on ? s.z.filter((q) => q !== k) : [...s.z, k]; x.touche(); }, { A: `${nA} seulement`, B: `${nB} seulement`, AB: `${nA} et ${nB}`, 0: "ni l'un ni l'autre" }[k]); }
+  sc.txt(86, 28, nA, V, { "font-weight": 700, "font-size": 15 }); sc.txt(274, 28, nB, B, { "font-weight": 700, "font-size": 15 });
+  for (const k in el) { const l = [].concat(el[k]); l.forEach((t, i) => { const [u, v] = l.length === 1 && k !== "0" ? [k === "A" ? 92 : k === "B" ? 268 : 180, 106] : ou[k][i]; sc.txt(u, v + 5, String(t), ENCRE, { "font-weight": 700, "font-size": String(t).length > 4 ? 11.5 : 15, "pointer-events": "none" }); }); }
+  x.lire(lecture ? lecture(s) : "Touche les zones pour les allumer.");
+} }];
+/** Suit un petit programme : ligne(numéro, variables, affichage) garde une copie de chaque étape. */
+export const suivi = (f) => { const t = []; f((l, v, s) => t.push(s === undefined ? [l, { ...v }] : [l, { ...v }, String(s)])); return t; };
+/** Hasard reproductible : même graine, mêmes tirages */
+export const hasard = (g) => { let a = (g * 7919 + 12345) % 2147483647; for (let i = 0; i < 5; i++) a = (a * 48271) % 2147483647; return () => (a = (a * 48271) % 2147483647) / 2147483647; };
