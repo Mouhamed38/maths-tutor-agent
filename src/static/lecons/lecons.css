@@ -103,3 +103,4 @@ button[aria-pressed="true"]:is(.l-carte, .l-choix *, .l-paires *) { border-color
   .f-methode, .f-pieges li, .f-test details, .f-cours dd { break-inside: avoid; } .f-bloc h2 { break-after: avoid; }
 }
 .l-texte p, .l-enonce { overflow-x: auto; overflow-y: hidden; } .l-texte .katex-display { margin: .5em 0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .93em; background: var(--accent-soft); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }

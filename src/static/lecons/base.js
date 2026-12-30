@@ -22,16 +22,16 @@ export function latex(code, bloc = false) {
     .replace(/\u202f/g, "\\,").replace(/(\\text\{[^}]*\})|€/g, (m, t) => t || "\\text{€}");
   return katex.renderToString(propre, { throwOnError: false, strict: false, displayMode: bloc });
 }
-/** Texte des leçons -> HTML : $formule$, $$formule$$, **gras**, [[mot à toucher|explication]]. */
+/** Texte des leçons -> HTML : $formule$, $$formule$$, **gras**, `code`, [[mot à toucher|explication]]. */
 const insecables = (t) => t.replace(/ ([?!:;%»€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f")
   .replace(/(\d) (?=(km|m|cm|dm|mm|g|kg|mg|L|cL|h|min|cases|élèves|parts)(?![\p{L}]))/gu, "$1\u00a0");
 export function rendu(texte) {
-  return String(texte).split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).map((m, i) => (i % 2 ? m : insecables(m))).join("")
+  return String(texte).split(/(\$\$[^$]+\$\$|\$[^$]+\$|`[^`]+`)/).map((m, i) => (m[0] === "`" ? `<code>${m.slice(1, -1).replace(/</g, "&lt;")}</code>` : i % 2 ? m : insecables(m))).join("")
     .replace(/\$\$([^$]+)\$\$/g, (_, f) => latex(f, true))
     // La ponctuation reste collée à la formule qui la précède
     .replace(/\$([^$]+)\$([.,](?!\d)|\u00a0[?!:;»][.,]?)?/g, (_, f, p) => (!p ? latex(f) : f.length < 30 ? `<span class="colle">${latex(f)}${p}</span>` : latex(f) + p))
     .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '<button type="button" class="mot" aria-expanded="false">$1</button><span class="mot-info" hidden>$2</span>')
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 }
 
 const NS = "http://www.w3.org/2000/svg";

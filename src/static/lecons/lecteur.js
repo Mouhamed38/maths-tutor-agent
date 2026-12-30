@@ -159,7 +159,7 @@ export function jouer({ racine, etapes, depart = 0, acquis = [], enregistre = ()
       const [calcul, pourquoi] = e.ex[vues++], li = h("li", {}, h("div", { class: "l-calcul", html: rendu(calcul) }), pourquoi ? h("p", { html: rendu(pourquoi) }) : null);
       fil.append(li); maj(); li.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
-    const maj = () => { if (clos) return; if (e.ex && vues < e.ex.length) { action.textContent = vues ? "Étape suivante" : "Voir la première étape"; action.disabled = false; return; } if (q) { action.textContent = "Vérifier"; action.disabled = !vue.pret(); } else { const attend = e.fig && !e.ex && !gestes; action.textContent = attend ? "Manipule la figure" : "Continuer"; action.disabled = !!attend; } };
+    const maj = () => { if (clos) return; if (e.ex && vues < e.ex.length) { action.textContent = vues ? "Étape suivante" : "Voir la première étape"; action.disabled = false; return; } if (q) { action.textContent = "Vérifier"; action.disabled = !vue.pret(); } else { const attend = !gestes && !e.ex && boite.querySelector("input, button, .poignee, [data-clic]"); action.textContent = attend ? "Manipule la figure" : "Continuer"; action.disabled = !!attend; } };
     const clore = (juste, vu) => {
       clos = true; const gain = vu ? 0 : essais ? 5 : 10; const nouveau = !faits.has(i); if (nouveau) { faits.set(i, juste && !essais); points += gain; }
       score.textContent = `${points} pts`; if (gain && nouveau) { score.classList.remove("saute"); void score.offsetWidth; score.classList.add("saute"); }

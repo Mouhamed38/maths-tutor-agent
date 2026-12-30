@@ -525,7 +525,7 @@ F.population = (x, p) => {
   x.boutons([["Tout le monde", "tous"], [`Seulement ${p.nomA}`, "A"], [`Seulement ${p.nomB}`, "B"]], "filtre");
   x.dessine = () => {
     const f = x.s.filtre, zones = [[ab, 1, 1, 15, 28], [a, 1, 0, 190, 28], [b, 0, 1, 15, 122], [r, 0, 0, 190, 122]];
-    sc.txt(92, 18, p.nomB, C.orange, { "font-weight": 700 }); sc.txt(267, 18, "pas " + p.nomB, C.doux);
+    sc.txt(92, 18, p.nomB, C.orange, { "font-weight": 700 }); sc.txt(267, 18, "les autres", C.doux);
     for (const [n, dA, dB, u, v] of zones) {
       const vu = f === "tous" || (f === "A" ? dA : dB);
       sc.rect(u - 5, v - 5, 168, 88, vu ? "#1d2036" : "transparent", { rx: 8, stroke: C.trait });
