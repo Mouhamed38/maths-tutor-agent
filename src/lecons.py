@@ -21,7 +21,7 @@ from src.models import (db, Card, EntrainementEnCours, EntrainementResultat, Fic
 
 bp = Blueprint("lecons", __name__)
 
-NIVEAUX = {"2e": "Seconde", "1e": "Première", "Terminale": "Terminale"}
+NIVEAUX = {"6e": "6e", "5e": "5e", "4e": "4e", "3e": "3e", "2e": "Seconde", "1e": "Première", "Terminale": "Terminale"}
 
 # Chapitre du cahier (FicheCours.chapitre) -> module de contenu et partie du parcours
 CHAPITRES = {

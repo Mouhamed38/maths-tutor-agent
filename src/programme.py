@@ -1,4 +1,6 @@
-"""Leçons des programmes de mathématiques, Seconde puis spécialité de la voie générale :
+"""Leçons des programmes de mathématiques, du collège à la spécialité de la voie générale :
+- 6e : BO n° 16 du 17 avril 2025 ; 5e : BO n° 10 du 5 mars 2026 ;
+- 4e et 3e : programme de cycle 4 de 2020, remplacé en 4e à la rentrée 2027 et en 3e à la rentrée 2028 ;
 - Seconde : BO n° 14 du 2 avril 2026, en vigueur depuis la rentrée 2026 (avec les automatismes, tirés du cahier) ;
 - Première : BO n° 14 du 2 avril 2026, en vigueur depuis la rentrée 2026 ;
 - Terminale : BO spécial n° 8 du 25 juillet 2019, en vigueur jusqu'à l'été 2027 (le nouveau arrive à la rentrée 2027).
@@ -25,6 +27,153 @@ class LeconProgramme:
     def garde(self, ref):
         return not self.refs or re.fullmatch(self.refs, ref) is not None
 
+
+_SIXIEME = [
+    ("Nombres et calculs", [
+        ("Les grands nombres entiers", "entiers_6", "6N0B,6N1A,6N1C", r"6N0B.*|6N1C.*|6N1A-(2|5|flash).*"),
+        ("Les nombres décimaux", "decimaux_6", "6N1A,6N1B,6N1D,6N1F,6N2autoB", r"6N1A|6N1A-[13467]|6N1[BDF].*|6N2autoB.*"),
+        ("Repérer, comparer et arrondir", "comparer_6", "6N1G,6N1H,6N1I,6N1J,6N1K,6N1L,6N1M", ""),
+        ("Additionner et soustraire des décimaux", "additions_6", "6N2A", ""),
+        ("Multiplier et diviser par 10, 100, 1 000", "dix_6", "6N2autoC,6N2autoD,6N2B,6N2C", ""),
+        ("Multiplier des décimaux", "produits_6", "6N0A,6N2D,6N2E,6N2F,6N2G", ""),
+        ("Division euclidienne et multiples", "euclidienne_6", "6N2J,6N2K,6N3autoD", ""),
+        ("Division décimale", "divisions_6", "6N2H,6N2I", ""),
+        ("Résoudre des problèmes", "problemes_6", "6N5", ""),
+        ("Motifs et nombres cachés", "motifs_6", "6N4A,6N4B", ""),
+    ]),
+    ("Fractions", [
+        ("Comprendre les fractions", "fractions_6", "6N3autoA,6N3A,6N3B,6N3C,6N3D,6N3F", ""),
+        ("Fractions égales, comparer", "fractions_egales_6", "6N3autoB,6N3autoC,6N3H,6N3I,6N3J", ""),
+        ("Calculer avec des fractions", "calcul_fractions_6", "6N3K,6N3L,6N3M,6N3N", ""),
+        ("Fraction d'un nombre et pourcentages", "pourcentages_6", "6N3autoE,6N3G,6N1E,6N3O,6N3P,6N3Q", ""),
+    ]),
+    ("Grandeurs et mesures", [
+        ("Longueurs et périmètres", "perimetres_6", "6M1autoA,6M1autoC,6M1autoE,6M1C,6M1D,6M1E", ""),
+        ("Aires", "aires_6", "6M2autoA,6M2autoB,6M2autoC,6M2autoD,6M2autoE,6M2A,6M2B,6M2C", ""),
+        ("Solides et volumes", "volumes_6", "6G8autoA,6G8A,6M3A,6M3B,6M3C", ""),
+        ("Durées et horaires", "durees_6", "6M4autoA,6M4autoB,6M4autoC,6M4autoD,6M4autoE,6M4A,6M4B,6M4C", ""),
+    ]),
+    ("Géométrie", [
+        ("Points, droites et cercles", "cercles_6", "6G0,6G1autoA,6G1autoB,6G1A,6G2A,6G2B,6G2C", ""),
+        ("Angles et bissectrice", "angles_6", "6G4A,6G4B,6G5A", ""),
+        ("Symétrie axiale et médiatrice", "symetrie_6", "6G1autoC,6G7A,6G7B,6G3B,6G3C", ""),
+        ("Triangles", "triangles_6", "6G6A,6G6C,6G6D", ""),
+    ]),
+    ("Proportions et données", [
+        ("Proportionnalité", "proportions_6", "6P3autoA,6P3autoB,6P3B,6P3C,6P3D,6P3E", ""),
+        ("Tableaux et diagrammes", "donnees_6", "6P1autoA,6AutoS1", ""),
+        ("Probabilités", "hasard_6", "6P2A,6P2B", ""),
+    ]),
+    ("Programmer", [
+        ("Premiers programmes", "scratch_6", "6I1B,6I1D", ""),
+    ]),
+]
+
+_CINQUIEME = [
+    ("Nombres et calculs", [
+        ("Enchaîner des opérations", "priorites_5", "5N1A,5N1B,5N1C,5N1D,5N1E,5N1F,5N1G", ""),
+        ("Multiples, diviseurs et nombres premiers", "premiers_5", "5N1autoA,5N1autoB,5N1autoC,5N1I,5N1J,5N1L", ""),
+        ("Découvrir les nombres relatifs", "relatifs_5", "5N2A,5N2B,5N2C,5N2E,5N2F", ""),
+        ("Additionner et soustraire des relatifs", "somme_relatifs_5", "5N2G,5N2H,5N2I,5N2K,5N2L", ""),
+        ("Comparer et additionner des fractions", "fractions_5", "5N3autoE,5N3autoF,5N3autoG,5N3autoH,5N3autoK,5N3A,5N3B,5N3C", ""),
+        ("Carrés, cubes et puissances", "carres_5", "5N4B,5N4C,5N4E,5N4autoB", ""),
+    ]),
+    ("Calcul littéral", [
+        ("Écrire et calculer avec des lettres", "lettres_5", "5N5autoA,5N5autoB,5N5autoC,5N5A,5N5B,5N5C,5N5D,5N5I", ""),
+        ("Distributivité : développer, réduire", "distributivite_5", "5N1H,5N5F", ""),
+        ("Premières équations", "equations_5", "5N2autoB,5N3autoC,5N5autoD", ""),
+    ]),
+    ("Géométrie", [
+        ("Se repérer sur une droite et dans le plan", "reperage_5", "5G1autoA,5G1autoB,5G1A,5G1B", ""),
+        ("Solides, patrons et volumes", "solides_5", "5G2autoB,5G2autoC,5G2autoD,5G2B,5G2C,5G2D,5G2E", ""),
+        ("Symétrie centrale", "centrale_5", "5G3autoA,5G3A,5G3B", ""),
+        ("Angles et droites parallèles", "angles_5", "5G4autoA,5G4autoB,5G4A", ""),
+        ("Triangles : angles et construction", "triangles_5", "5G5autoA,5G5autoB,5G5B", ""),
+        ("Hauteurs, médianes et aire du triangle", "hauteurs_5", "5G5D,5G5E,5G5G", ""),
+        ("Parallélogrammes", "parallelogrammes_5", "5G6B,5G6C,5G6D,5G6F,5G6G", ""),
+    ]),
+    ("Données et probabilités", [
+        ("Effectifs, fréquences et moyenne", "statistiques_5", "5D1A,5D1B,5D1C,5D1D,5D1F", ""),
+        ("Probabilités", "probabilites_5", "5D2A,5D2autoB,5D2autoC", ""),
+    ]),
+    ("Proportionnalité et fonctions", [
+        ("Proportionnalité et pourcentages", "proportions_5", "5P1autoB,5N3autoJ,5P1A,5P1B,5P1C,5P1D,5P1E,5P1F", ""),
+        ("Une grandeur en fonction d'une autre", "dependance_5", "", ""),
+    ]),
+    ("Programmer", [
+        ("Programmes et boucles", "scratch_5", "5I1C,5I1D,5I1E,5I1F,5I1G", ""),
+    ]),
+]
+
+_QUATRIEME = [
+    ("Nombres et calculs", [
+        ("Multiplier et diviser des relatifs", "produit_relatifs_4", "4C10,4C11", ""),
+        ("Nombres premiers et fractions irréductibles", "premiers_4", "4A10,4A11,4A12,4C24", ""),
+        ("Additionner et comparer des fractions", "somme_fractions_4", "4C20,4C21,4C2Q", r"4C2[01].*|4C2QCM-0[146]"),
+        ("Multiplier et diviser des fractions", "produit_fractions_4", "4C22,4C23,4C25", ""),
+        ("Puissances d'un nombre", "puissances_4", "4C33,4C34,4C35,4C37", ""),
+        ("Puissances de 10 et notation scientifique", "scientifique_4", "4C30,4C32,4C36", ""),
+    ]),
+    ("Calcul littéral", [
+        ("Développer, factoriser, réduire", "litteral_4", "4L10,4L11,4L16,4L2", r"4L1.*|4L2[123].*"),
+        ("Résoudre une équation", "equations_4", "4L15,4L2,4L13", r"4L1.*|4L2[04].*"),
+    ]),
+    ("Géométrie", [
+        ("Théorème de Pythagore", "pythagore_4", "4G20,4G22", ""),
+        ("Réciproque de Pythagore", "reciproque_pythagore_4", "4G21", ""),
+        ("Théorème de Thalès dans le triangle", "thales_4", "4G30,4G31", ""),
+        ("Cosinus d'un angle", "cosinus_4", "4G40,4G41", ""),
+        ("Translation", "translation_4", "4G10,4G11,4G12,4G1Q", ""),
+        ("Pyramides et cônes", "pyramides_4", "4G53", ""),
+    ]),
+    ("Proportionnalité et fonctions", [
+        ("Proportionnalité, vitesse et ratios", "proportions_4", "4P10,4P12,4P16,4P1Q,4C2Q", r"4P.*|4C2QCM-0[35]"),
+        ("Une grandeur dépend d'une autre", "dependance_4", "4F11,4F12", ""),
+    ]),
+    ("Données et probabilités", [
+        ("Moyenne, médiane et étendue", "mediane_4", "4S11", ""),
+        ("Probabilités", "probabilites_4", "4S20", ""),
+    ]),
+    ("Programmer", [
+        ("Conditions et variables", "scratch_4", "4I1", ""),
+    ]),
+]
+
+_TROISIEME = [
+    ("Nombres et calculs", [
+        ("Arithmétique", "arithmetique_3", "3A10,3A11,3A12,3A13,3A1Q", ""),
+        ("Puissances", "puissances", "3C1,QCM", r"3C1.*"),
+    ]),
+    ("Calcul littéral", [
+        ("Développer et réduire", "developper_3", "3L1,QCM", r"3L10.*|3L11(-(0|1|1b|2|3|3b|5|7|10|16|17))?|3L12-1|3L1QCM-(03|07|10)"),
+        ("Factoriser", "factoriser_3", "3L1,QCM", r"3L11-[46]|3L12|3L12-[234]|3L1QCM-0[456]"),
+        ("Équations et produit nul", "equations_3", "3L1,QCM", r"3L1[345].*|3L1QCM-0[1289]"),
+        ("Inéquations", "inequations_3", "", ""),
+    ]),
+    ("Fonctions et proportionnalité", [
+        ("Découvrir les fonctions", "fonctions_3", "3F10,3F12,3F13,3F14,3F1Q", ""),
+        ("Fonctions linéaires et affines", "affines_3", "3F20,3F21,3F23,3F2Q", ""),
+        ("Pourcentages d'évolution", "evolutions", "3P10,3P1Q", r"3P10.*|3P1QCM-1"),
+        ("Vitesse et grandeurs composées", "grandeurs_3", "3P11,3P1Q", r"3P11.*|3P1QCM-2"),
+    ]),
+    ("Géométrie", [
+        ("Théorème de Thalès et réciproque", "thales_3", "3G20,3G21,3G2Q", ""),
+        ("Triangles égaux et semblables", "semblables_3", "3G22,3G23,3G24", ""),
+        ("Trigonométrie", "trigonometrie_3", "3G30,3G31,3G32,3G3Q", ""),
+        ("Rotations et homothéties", "homotheties_3", "3G10,3G12,3G13,3G1Q", ""),
+        ("Sphères, boules et sections", "espace_3", "3G40,3G42,3G43,3G44,3G4Q", ""),
+    ]),
+    ("Données et probabilités", [
+        ("Comparer des séries statistiques", "statistiques_3", "3S12,3S14,3S1Q", ""),
+        ("Probabilités", "probabilites_3", "3S20,3S2Q", ""),
+    ]),
+    ("Programmer", [
+        ("Programmes et conditions", "scratch_3", "3I1", ""),
+    ]),
+    ("Brevet", [
+        ("Réussir les automatismes du brevet", "brevet_3", "3Auto,3AutoDNB", ""),
+    ]),
+]
 
 _SECONDE = [
     ("Nombres et calculs", [
@@ -153,7 +302,8 @@ _TERMINALE = [
 ]
 
 PROGRAMME = {}
-for _prefixe, _niveau, _parties in (("2s", "2e", _SECONDE), ("1s", "1e", _PREMIERE), ("ts", "Terminale", _TERMINALE)):
+for _prefixe, _niveau, _parties in (("6s", "6e", _SIXIEME), ("5s", "5e", _CINQUIEME), ("4s", "4e", _QUATRIEME),
+                                     ("3s", "3e", _TROISIEME), ("2s", "2e", _SECONDE), ("1s", "1e", _PREMIERE), ("ts", "Terminale", _TERMINALE)):
     _n = 0
     for _partie, _liste in _parties:
         for _titre, _module, _codes, _refs in _liste:
