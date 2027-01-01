@@ -105,8 +105,10 @@ def trouver_exercice(ref):
     return PAR_REF.get(ref) or db.session.get(MathaleaExercise, ref)
 
 
-# Défauts constatés dans cette version de MathALÉA : pas de corrigé, page vide, ou aucune réponse à saisir
-ECARTES = {"3Auto", "5N1L-5", "5N2C", "5N5autoA", "1G12-2"}
+# Défauts constatés dans cette version de MathALÉA : pas de corrigé, page vide, aucune réponse à saisir,
+# ou un tirage sur cent environ qui fige la page (seconde ligne)
+ECARTES = {"3Auto", "5N1L-5", "5N2C", "5N5autoA", "1G12-2",
+           "1A-S02-6", "2A-S2-6", "4C20-1", "5N3A", "1G12-1"}
 
 
 def exercices_mathalea(fiche):

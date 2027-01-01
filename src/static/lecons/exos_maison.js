@@ -275,7 +275,7 @@ export const EXOS = {
 
   // ---- Terminale
   "M-recurrence-1": (h) => {
-    const a = h.e(2, 5), [P, b, f] = h.c([
+    const a = h.e(3, 6), [P, b, f] = h.c([
       [`${a}^n \\geqslant 1 + ${a - 1}n`, `${a}^{n+1} \\geqslant 1 + ${a - 1}(n + 1)`, [`${a}^{n+1} \\geqslant 1 + ${a - 1}n + 1`, `${a}^n + 1 \\geqslant 1 + ${a - 1}(n + 1)`]],
       [`u_n = ${a}n + 1`, `u_{n+1} = ${a}(n + 1) + 1`, [`u_{n+1} = ${a}n + 2`, `u_n + 1 = ${a}(n + 1) + 1`]],
       [`0 \\leqslant u_n \\leqslant ${a}`, `0 \\leqslant u_{n+1} \\leqslant ${a}`, [`0 \\leqslant u_{n+1} \\leqslant ${a + 1}`, `0 \\leqslant u_n + 1 \\leqslant ${a}`]],
@@ -289,7 +289,7 @@ export const EXOS = {
   "M-recurrence-3": (h) => {
     const a = h.c([2, 3]), c = h.e(1, 4), b = c * (a - 1), u = h.e(1, 5), n = h.e(2, 4), F = (k) => (u + c) * a ** k - c;
     return h.c([
-      () => nombre(`$u_0 = ${u}$ et $u_{n+1} = ${a}u_n + ${b}$. On veut prouver que $u_n = ${u + c} \\times ${a}^n - ${c}$.\n\nPour l'initialisation, combien vaut ${u + c} × ${a}⁰ - ${c} ?`, u, `$${a}^0 = 1$, donc $${u + c} \\times 1 - ${c} = ${u}$. C'est bien $u_0$ : la propriété est vraie au rang 0.`),
+      () => nombre(`$u_0 = ${u}$ et $u_{n+1} = ${a}u_n + ${b}$. On veut prouver que $u_n = ${u + c} \\times ${a}^n - ${c}$.\n\nPour l'initialisation, combien vaut $${u + c} \\times ${a}^0 - ${c}$ ?`, u, `$${a}^0 = 1$, donc $${u + c} \\times 1 - ${c} = ${u}$. C'est bien $u_0$ : la propriété est vraie au rang 0.`),
       () => nombre(`$u_0 = ${u}$ et $u_{n+1} = ${a}u_n + ${b}$. On admet que $u_n = ${u + c} \\times ${a}^n - ${c}$ pour tout $n$.\n\nCombien vaut $u_${n}$ ?`, F(n), `$u_${n} = ${u + c} \\times ${a}^${n} - ${c} = ${u + c} \\times ${a ** n} - ${c} = ${fr(F(n))}$.`),
     ])();
   },
