@@ -37,6 +37,7 @@ F.doubleDroite = (x, p) => {
       for (let g = 0; g <= M + 1e-9; g += p.grad || 1) {
         sc.seg(X(g), y - 5, X(g), y + 5, c);
         const ici = Math.abs(g - v) < 1e-9;
+        if (!ici && M / (p.grad || 1) > 12 && Math.round(g / (p.grad || 1)) % 2) continue;
         sc.txt(X(g), y === 45 ? y - 13 : y + 21, fr(g * f), ici ? c : C.doux, { "font-size": ici ? 13 : 10, "font-weight": ici ? 700 : 400 });
       }
     }
