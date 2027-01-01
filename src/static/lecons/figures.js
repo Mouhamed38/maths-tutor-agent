@@ -325,13 +325,13 @@ F.balance = (x, p) => {
   const act = (fn, ok, msg) => (s) => { if (ok(s)) { fn(s); s.essai = ""; } else s.essai = msg; };
   x.boutons([
     ["Enlever 1 de chaque côté", act((s) => { s.b--; s.d--; }, (s) => s.b > 0 && s.d > 0, "Il faut un poids de 1 sur chaque plateau.")],
-    ["Enlever $x$ de chaque côté", act((s) => { s.a--; s.c--; }, (s) => s.a > 0 && s.c > 0, "Il faut une boîte x sur chaque plateau.")],
+    [p.boite ? "Enlever une boîte de chaque côté" : "Enlever $x$ de chaque côté", act((s) => { s.a--; s.c--; }, (s) => s.a > 0 && s.c > 0, "Il faut une boîte x sur chaque plateau.")],
     ["Partager en parts égales", act((s) => { const g = s.a || s.c; s.a &&= 1; s.c &&= 1; s.b /= g; s.d /= g; },
       (s) => (s.a > 1 && !s.b && !s.c && s.d % s.a === 0) || (s.c > 1 && !s.d && !s.a && s.b % s.c === 0), "On partage quand il ne reste que des boîtes d'un côté et que des poids de l'autre.")],
     ["Recommencer", (s) => Object.assign(s, { a, b, c, d, essai: "" })]]);
   const plateau = (ox, nx, nu) => {
     sc.seg(ox - 75, 125, ox + 75, 125, C.doux, { "stroke-width": 5 });
-    for (let i = 0; i < nx; i++) { const u = ox - 70 + 36 * (i % 4), v = 91 - 36 * Math.floor(i / 4); sc.rect(u, v, 32, 32, C.violet, { rx: 5 }); sc.txt(u + 16, v + 21, "x", "#0b0d17", { "font-weight": 700, "font-size": 16 }); }
+    for (let i = 0; i < nx; i++) { const u = ox - 70 + 36 * (i % 4), v = 91 - 36 * Math.floor(i / 4); sc.rect(u, v, 32, 32, C.violet, { rx: 5 }); sc.txt(u + 16, v + 21, p.boite ? "?" : "x", "#0b0d17", { "font-weight": 700, "font-size": 16 }); }
     const base = nx ? 91 - 36 * Math.floor((nx - 1) / 4) - 10 : 113;
     for (let i = 0; i < nu; i++) { sc.rond(ox - 64 + 18 * (i % 8), base - 18 * Math.floor(i / 8), 8, C.orange); }
   };
@@ -339,7 +339,8 @@ F.balance = (x, p) => {
     const s = x.s; plateau(90, s.a, s.b); plateau(270, s.c, s.d);
     sc.seg(90, 128, 270, 128, C.doux, { "stroke-width": 4 }); sc.poly([[180, 128], [163, 158], [197, 158]], C.doux);
     const m = (k, n) => [k && (k === 1 ? "x" : k + "x"), (n || !k) && fr(n)].filter(Boolean).join(" + ");
-    x.lire(`$${m(s.a, s.b)} = ${m(s.c, s.d)}$` + (s.essai ? `<br><em>${s.essai}</em>` : (s.a === 1 && !s.b && !s.c) || (s.c === 1 && !s.d && !s.a) ? "  ✓ la boîte est seule !" : ""));
+    const n = (k, v) => [k && `${k} boîte${k > 1 ? "s" : ""}`, (v || !k) && `${fr(v)} ${p.boite}`].filter(Boolean).join(" et ");
+    x.lire((p.boite ? `${n(s.a, s.b)} = ${n(s.c, s.d)}` : `$${m(s.a, s.b)} = ${m(s.c, s.d)}$`) + (s.essai ? `<br><em>${s.essai}</em>` : (s.a === 1 && !s.b && !s.c) || (s.c === 1 && !s.d && !s.a) ? "  ✓ la boîte est seule !" : ""));
   };
 };
 

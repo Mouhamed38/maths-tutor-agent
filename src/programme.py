@@ -31,10 +31,10 @@ class LeconProgramme:
 _SIXIEME = [
     ("Nombres et calculs", [
         ("Les grands nombres entiers", "entiers_6", "6N0B,6N1A,6N1C", r"6N0B.*|6N1C.*|6N1A-(2|5|flash).*"),
-        ("Les nombres décimaux", "decimaux_6", "6N1A,6N1B,6N1D,6N1F,6N2autoB", r"6N1A|6N1A-[13467]|6N1[BDF].*|6N2autoB.*"),
+        ("Les nombres décimaux", "decimaux_6", "6N1A,6N1B,6N1D,6N1F,6N2autoB,6AutoN1,6AutoN2,6AutoN3", r"6AutoN.*|6N1A|6N1A-[13467]|6N1[BDF].*|6N2autoB.*"),
         ("Repérer, comparer et arrondir", "comparer_6", "6N1G,6N1H,6N1I,6N1J,6N1K,6N1L,6N1M", ""),
         ("Additionner et soustraire des décimaux", "additions_6", "6N2A", ""),
-        ("Multiplier et diviser par 10, 100, 1 000", "dix_6", "6N2autoC,6N2autoD,6N2B,6N2C", ""),
+        ("Multiplier et diviser par 10, 100, 1 000", "dix_6", "6N2autoC,6N2autoD,6N2B,6N2C,6AutoN4", ""),
         ("Multiplier des décimaux", "produits_6", "6N0A,6N2D,6N2E,6N2F,6N2G", ""),
         ("Division euclidienne et multiples", "euclidienne_6", "6N2J,6N2K,6N3autoD", ""),
         ("Division décimale", "divisions_6", "6N2H,6N2I", ""),
@@ -42,25 +42,25 @@ _SIXIEME = [
         ("Motifs et nombres cachés", "motifs_6", "6N4A,6N4B", ""),
     ]),
     ("Fractions", [
-        ("Comprendre les fractions", "fractions_6", "6N3autoA,6N3A,6N3B,6N3C,6N3D,6N3F", ""),
-        ("Fractions égales, comparer", "fractions_egales_6", "6N3autoB,6N3autoC,6N3H,6N3I,6N3J", ""),
-        ("Calculer avec des fractions", "calcul_fractions_6", "6N3K,6N3L,6N3M,6N3N", ""),
+        ("Comprendre les fractions", "fractions_6", "6N3autoA,6N3A,6N3B,6N3C,6N3D,6N3F,6AutoF1", ""),
+        ("Fractions égales, comparer", "fractions_egales_6", "6N3autoB,6N3autoC,6N3H,6N3I,6N3J,6AutoF2", ""),
+        ("Calculer avec des fractions", "calcul_fractions_6", "6N3K,6N3L,6N3M,6N3N,6AutoF3", ""),
         ("Fraction d'un nombre et pourcentages", "pourcentages_6", "6N3autoE,6N3G,6N1E,6N3O,6N3P,6N3Q", ""),
     ]),
     ("Grandeurs et mesures", [
-        ("Longueurs et périmètres", "perimetres_6", "6M1autoA,6M1autoC,6M1autoE,6M1C,6M1D,6M1E", ""),
-        ("Aires", "aires_6", "6M2autoA,6M2autoB,6M2autoC,6M2autoD,6M2autoE,6M2A,6M2B,6M2C", ""),
-        ("Solides et volumes", "volumes_6", "6G8autoA,6G8A,6M3A,6M3B,6M3C", ""),
-        ("Durées et horaires", "durees_6", "6M4autoA,6M4autoB,6M4autoC,6M4autoD,6M4autoE,6M4A,6M4B,6M4C", ""),
+        ("Longueurs et périmètres", "perimetres_6", "6M1autoA,6M1autoC,6M1autoE,6M1C,6M1D,6M1E,6AutoL1,6AutoL2,6AutoL3", ""),
+        ("Aires", "aires_6", "6M2autoA,6M2autoB,6M2autoC,6M2autoD,6M2autoE,6M2A,6M2B,6M2C,6AutoA1,6AutoA2", ""),
+        ("Solides et volumes", "volumes_6", "6G8autoA,6G8A,6M3A,6M3B,6M3C,6AutoE1", ""),
+        ("Durées et horaires", "durees_6", "6M4autoA,6M4autoB,6M4autoC,6M4autoD,6M4autoE,6M4A,6M4B,6M4C,6AutoT1", ""),
     ]),
     ("Géométrie", [
-        ("Points, droites et cercles", "cercles_6", "6G0,6G1autoA,6G1autoB,6G1A,6G2A,6G2B,6G2C", ""),
+        ("Points, droites et cercles", "cercles_6", "6G0,6G1autoA,6G1autoB,6G1A,6G2A,6G2B,6G2C,6AutoG1,6AutoG2", ""),
         ("Angles et bissectrice", "angles_6", "6G4A,6G4B,6G5A", ""),
-        ("Symétrie axiale et médiatrice", "symetrie_6", "6G1autoC,6G7A,6G7B,6G3B,6G3C", ""),
+        ("Symétrie axiale et médiatrice", "symetrie_6", "6G1autoC,6G7A,6G7B,6G3B,6G3C,6AutoG3", ""),
         ("Triangles", "triangles_6", "6G6A,6G6C,6G6D", ""),
     ]),
     ("Proportions et données", [
-        ("Proportionnalité", "proportions_6", "6P3autoA,6P3autoB,6P3B,6P3C,6P3D,6P3E", ""),
+        ("Proportionnalité", "proportions_6", "6P3autoA,6P3autoB,6P3B,6P3C,6P3D,6P3E,6AutoP1,6AutoP2", ""),
         ("Tableaux et diagrammes", "donnees_6", "6P1autoA,6AutoS1", ""),
         ("Probabilités", "hasard_6", "6P2A,6P2B", ""),
     ]),
@@ -71,12 +71,12 @@ _SIXIEME = [
 
 _CINQUIEME = [
     ("Nombres et calculs", [
-        ("Enchaîner des opérations", "priorites_5", "5N1A,5N1B,5N1C,5N1D,5N1E,5N1F,5N1G", ""),
-        ("Multiples, diviseurs et nombres premiers", "premiers_5", "5N1autoA,5N1autoB,5N1autoC,5N1I,5N1J,5N1L", ""),
+        ("Enchaîner des opérations", "priorites_5", "5N1A,5N1B,5N1C,5N1D,5N1E,5N1F,5N1G,5N1autoF,5N1autoD,5N1autoE,5N2autoA", ""),
+        ("Multiples, diviseurs et nombres premiers", "premiers_5", "5N1autoA,5N1autoB,5N1autoC,5N1I,5N1J,5N1L,5N3autoA", ""),
         ("Découvrir les nombres relatifs", "relatifs_5", "5N2A,5N2B,5N2C,5N2E,5N2F", ""),
         ("Additionner et soustraire des relatifs", "somme_relatifs_5", "5N2G,5N2H,5N2I,5N2K,5N2L", ""),
-        ("Comparer et additionner des fractions", "fractions_5", "5N3autoE,5N3autoF,5N3autoG,5N3autoH,5N3autoK,5N3A,5N3B,5N3C", ""),
-        ("Carrés, cubes et puissances", "carres_5", "5N4B,5N4C,5N4E,5N4autoB", ""),
+        ("Comparer et additionner des fractions", "fractions_5", "5N3autoE,5N3autoF,5N3autoG,5N3autoH,5N3autoK,5N3A,5N3B,5N3C,5N3autoB,5N3autoD,5N3autoI", ""),
+        ("Carrés, cubes et puissances", "carres_5", "5N4B,5N4C,5N4E,5N4autoB,5N4autoA", ""),
     ]),
     ("Calcul littéral", [
         ("Écrire et calculer avec des lettres", "lettres_5", "5N5autoA,5N5autoB,5N5autoC,5N5A,5N5B,5N5C,5N5D,5N5I", ""),
@@ -171,7 +171,7 @@ _TROISIEME = [
         ("Programmes et conditions", "scratch_3", "3I1", ""),
     ]),
     ("Brevet", [
-        ("Réussir les automatismes du brevet", "brevet_3", "3Auto,3AutoDNB", ""),
+        ("Réussir les automatismes du brevet", "brevet_3", "3Auto,3AutoDNB,3AutoF01,3AutoG01,3AutoG02,3AutoG03,3AutoG04,3AutoG05,3AutoG07,3AutoG08,3AutoG11,3AutoG12,3AutoG13,3AutoI01,3AutoL01,3AutoL02,3AutoL03,3AutoL04,3AutoM01,3AutoM02,3AutoM03,3AutoM04,3AutoM05,3AutoM06,3AutoM07,3AutoN01,3AutoN02,3AutoN03,3AutoN04,3AutoN05,3AutoN06,3AutoN07,3AutoN08,3AutoN09,3AutoN10,3AutoN14,3AutoN15,3AutoP01,3AutoP02,3AutoP03,3AutoP04,3AutoS01,3AutoS02,3AutoS03", ""),
     ]),
 ]
 
