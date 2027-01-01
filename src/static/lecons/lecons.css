@@ -29,7 +29,7 @@
 .scene { display: block; width: 100%; max-width: 470px; margin: 0 auto; user-select: none; -webkit-user-select: none; font-family: "Inter", system-ui, sans-serif; }
 .scene.prise { cursor: grabbing; } .poignee { cursor: grab; outline: none; } .poignee:focus-visible circle:first-child { opacity: .6; }
 .scene .clic { cursor: pointer; outline: none; } .scene .clic:focus-visible { stroke: #fff; stroke-width: 3; }
-.fig-lecture { text-align: center; margin-top: 10px; min-height: 2.4em; font-size: 1.03em; overflow-x: auto; overflow-y: hidden; }
+.fig-lecture { text-align: center; margin-top: 10px; min-height: 2.4em; font-size: 1.03em; line-height: 1.75; overflow-x: auto; overflow-y: hidden; }
 .curseur { display: grid; grid-template-columns: minmax(90px, auto) 1fr minmax(56px, auto); align-items: center; gap: 12px; margin: 8px 0; font-size: .93em; }
 .curseur input { width: 100%; min-width: 0; accent-color: var(--accent); height: 28px; } .curseur output { font-weight: 700; text-align: right; }
 .l-vers-lecon { display: block; margin-top: 28px; text-align: center; }
