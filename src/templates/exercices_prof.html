@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block tete %}<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">{% endblock %}
+{% block content %}
+<h1>Exercices et corrigés</h1>
+<p class="stat-line">Choisis un chapitre : tu obtiens une feuille à imprimer avec son corrigé. Tes élèves ont les mêmes exercices dans l'application, corrigés tout de suite.</p>
+<nav class="level-tabs" aria-label="Niveau">
+    {% for code, nom in niveaux.items() %}
+    <a href="{{ url_for('lecons.exercices_prof', niveau=code) }}" class="{{ 'active' if code == niveau }}">{{ nom }}</a>
+    {% endfor %}
+</nav>
+<p class="stat-line">{{ total }} exercices pour ce niveau. Les nombres changent à chaque tirage.</p>
+{% for partie, lecons in parties.items() %}
+<h2 class="chapter-section-title">{{ partie }}</h2>
+<ol class="parcours">
+    {% for fiche, n in lecons %}
+    <li>
+        <a href="{{ url_for('lecons.feuille_exercices', slug=fiche.slug) }}"><span class="nom">{{ fiche.titre }}<small>{{ n }} exercice{{ "s" if n > 1 }}, avec corrigé</small></span></a>
+        <a class="vers-exos" href="{{ url_for('lecons.exercices', slug=fiche.slug) }}">Essayer</a>
+    </li>
+    {% endfor %}
+</ol>
+{% endfor %}
+<p><a href="{{ url_for('teacher_automatismes', niveau=niveau) }}">Tout le catalogue MathALÉA, par capacité</a></p>
+{% endblock %}

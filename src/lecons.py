@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from src import mathalea
 from src.programme import COMPLEMENTS, PROGRAMME
 from src.cartes import MODELES
+from src.exercices_maison import MAISON, PAR_REF
 from src.models import (db, Card, EntrainementEnCours, EntrainementResultat, FicheCours, JourActif, LeconProgres, LeconReponse,
                         MathaleaExercise, Student)
 
@@ -92,6 +93,23 @@ def fiche_ou_404(slug):
 
 
 def exercices_de(fiche):
+    """Tous les exercices du chapitre : ceux de MathALÉA, puis les nôtres."""
+    return exercices_mathalea(fiche) + MAISON.get(module_de(fiche), [])
+
+
+def a_des_exercices(fiche):
+    return bool(fiche.capacites) or module_de(fiche) in MAISON
+
+
+def trouver_exercice(ref):
+    return PAR_REF.get(ref) or db.session.get(MathaleaExercise, ref)
+
+
+# Défauts constatés dans cette version de MathALÉA : pas de corrigé, page vide, ou aucune réponse à saisir
+ECARTES = {"3Auto", "5N1L-5", "5N2C", "5N5autoA", "1G12-2"}
+
+
+def exercices_mathalea(fiche):
     codes = [c for c in (fiche.capacites or "").split(",") if c]
     if fiche.slug not in PROGRAMME:
         codes += COMPLEMENTS.get(fiche.niveau, {}).get(fiche.chapitre, [])
@@ -102,14 +120,14 @@ def exercices_de(fiche):
         trouves = (MathaleaExercise.query
                    .filter(MathaleaExercise.capacite_code.in_(codes), MathaleaExercise.niveau == fiche.niveau,
                            MathaleaExercise.actif.is_(True), MathaleaExercise.interactif.is_(True)).all())
-        trouves = [e for e in trouves if fiche.garde(e.ref)]
+        trouves = [e for e in trouves if fiche.garde(e.ref) and e.ref not in ECARTES]
         trouves.sort(key=lambda e: (codes.index(e.capacite_code), [int(m) if m.isdigit() else m for m in re.split(r"(\d+)", e.ref)]))
         uniques = {}
         for e in trouves:
             uniques.setdefault(e.titre.replace("’", "'").strip(), e)
         return list(uniques.values())
     return (MathaleaExercise.query
-            .filter(MathaleaExercise.capacite_code.in_(codes), MathaleaExercise.niveau == fiche.niveau,
+            .filter(MathaleaExercise.capacite_code.in_(codes), MathaleaExercise.niveau == fiche.niveau, MathaleaExercise.ref.notin_(ECARTES),
                     MathaleaExercise.actif.is_(True), MathaleaExercise.interactif.is_(True))
             .order_by(MathaleaExercise.ref).all())
 
@@ -191,11 +209,11 @@ def entrainements_du_niveau(student_id, niveau):
     """Onglet Exercices : les leçons de la classe qui ont des exercices, et la série laissée en plan."""
     faits = dict(db.session.query(EntrainementResultat.slug, db.func.count(db.distinct(EntrainementResultat.ref)))
                  .filter_by(student_id=student_id).group_by(EntrainementResultat.slug).all())
-    lecons = [(l, faits.get(l.slug, 0)) for l in lecons_du_niveau(niveau) if l.capacites]
+    lecons = [(l, faits.get(l.slug, 0)) for l in lecons_du_niveau(niveau) if a_des_exercices(l)]
     reprise = (EntrainementEnCours.query.filter_by(student_id=student_id)
                .filter(EntrainementEnCours.slug.in_([l.slug for l, _ in lecons]))
                .order_by(EntrainementEnCours.maj_le.desc()).first())
-    exercice = db.session.get(MathaleaExercise, reprise.ref) if reprise else None
+    exercice = trouver_exercice(reprise.ref) if reprise else None
     return {"lecons": lecons, "reprise": (reprise, exercice) if exercice else None}
 
 
@@ -247,7 +265,7 @@ def parcours():
         else:
             partie = f"{AUTOMATISMES[niveau]} : {CHAPITRES[fiche.chapitre][1]}"
         parties.setdefault(partie, []).append((fiche, progres.get(fiche.slug)))
-    return render_template("lecons.html", niveau=niveau, niveaux=NIVEAUX, parties=parties, conseillee=conseillee and conseillee.slug,
+    return render_template("lecons.html", avec_exos={l.slug for l in lecons if a_des_exercices(l)}, niveau=niveau, niveaux=NIVEAUX, parties=parties, conseillee=conseillee and conseillee.slug,
                            serie=serie_de_jours(sid) if sid else 0, points=total_points(sid) if sid else 0)
 
 
@@ -395,6 +413,36 @@ def exercices(slug):
                            scores=scores, en_cours=en_cours, reprendre=reprendre, vue="exercices", exos=bool(liste))
 
 
+@bp.route("/lecons/<slug>/exercices/feuille")
+@connecte
+def feuille_exercices(slug):
+    """Pour le professeur : les exercices du chapitre à imprimer, avec leur correction."""
+    from src.app import moteur_mathalea
+    if not session.get("is_teacher"):
+        abort(403)
+    fiche = fiche_ou_404(slug)
+    return render_template("feuille_exercices.html", fiche=fiche, niveau_nom=NIVEAUX[fiche.niveau], exercices=exercices_de(fiche),
+                           moteur=moteur_mathalea(), maison=PAR_REF)
+
+
+@bp.route("/teacher/exercices")
+@connecte
+def exercices_prof():
+    """Tous les chapitres d'une classe, avec leurs exercices à imprimer ou à essayer."""
+    if not session.get("is_teacher"):
+        return redirect(url_for("home"))
+    niveau = request.args.get("niveau") or session.get("niveau_lecons", "2e")
+    if niveau not in NIVEAUX:
+        niveau = "2e"
+    session["niveau_lecons"] = niveau
+    parties = {}
+    for fiche in lecons_du_niveau(niveau):
+        partie = fiche.partie if fiche.slug in PROGRAMME else f"{AUTOMATISMES[niveau]} : {CHAPITRES[fiche.chapitre][1]}"
+        parties.setdefault(partie, []).append((fiche, len(exercices_de(fiche))))
+    return render_template("exercices_prof.html", niveau=niveau, niveaux=NIVEAUX, parties=parties,
+                           total=sum(n for l in parties.values() for _, n in l))
+
+
 @bp.route("/lecons/<slug>/exercices/<ref>")
 @connecte
 def entrainement(slug, ref):
@@ -404,13 +452,14 @@ def entrainement(slug, ref):
     refs = [e.ref for e in liste]
     if ref not in refs:
         abort(404)
-    moteur = moteur_mathalea()
-    if moteur is None:
+    maison = ref in PAR_REF
+    moteur = None if maison else moteur_mathalea()
+    if moteur is None and not maison:
         abort(503, "Exercices pas encore installés : lancer python -m src.mathalea.")
     rang, sid = refs.index(ref), session.get("student_id")
     pause = db.session.get(EntrainementEnCours, (sid, slug, ref)) if sid else None
     suivant = liste[rang + 1] if rang + 1 < len(liste) else None
-    return render_template("entrainement.html", fiche=fiche, exercice=liste[rang], moteur=moteur, suivant=suivant,
+    return render_template("entrainement.html", fiche=fiche, exercice=liste[rang], moteur=moteur, maison=maison, suivant=suivant,
                            rang=rang + 1, nombre=len(liste), enregistre=bool(sid),
                            pause={"graine": pause.graine, "position": pause.position, "justes": pause.justes,
                                   "comptees": pause.comptees} if pause else None)

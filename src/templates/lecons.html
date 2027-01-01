@@ -26,7 +26,7 @@
                 {% elif p and p.etape and not p.termine_le %}<small>En cours</small>{% endif %}</span>
             {% if p and p.etoiles %}<span class="etoiles" aria-label="{{ p.etoiles }} étoile(s) sur 3">{{ "★" * p.etoiles }}<i>{{ "★" * (3 - p.etoiles) }}</i></span>{% endif %}
         </a>
-        {% if fiche.capacites %}<a class="vers-exos" href="{{ url_for('lecons.exercices', slug=fiche.slug) }}">Exercices</a>{% endif %}
+        {% if fiche.slug in avec_exos %}<a class="vers-exos" href="{{ url_for('lecons.exercices', slug=fiche.slug) }}">Exercices</a>{% endif %}
     </li>
     {% endfor %}
 </ol>

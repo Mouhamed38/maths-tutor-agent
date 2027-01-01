@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Suivi élèves  <a href="{{ url_for('teacher_submissions') }}">Corrections en attente →</a> </h1>
-<p><a href="{{ url_for('teacher_automatismes') }}">Automatismes (MathALÉA) →</a> ·
+<p><a href="{{ url_for('lecons.exercices_prof') }}">Exercices et corrigés →</a> ·
 <a href="{{ url_for('teacher_logout') }}">Se déconnecter de l'espace professeur</a></p>
 <p><a class="review-btn" href="{{ url_for('teacher_add_card') }}">+ Créer des cartes</a></p>
 {% if summary|selectattr("student.code", "none")|list %}

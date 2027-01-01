@@ -1,4 +1,4 @@
-// Exercice MathALÉA, une question à la fois, avec correction immédiate.
+// Exercice (MathALÉA ou maison), une question à la fois, avec correction immédiate.
 const D = JSON.parse(document.getElementById("donnees").textContent);
 const $ = (id) => document.getElementById(id);
 const M = await import(D.moteur).catch(echec);
@@ -24,7 +24,8 @@ const noter = () => {
 async function charger() {
   await M.initialiser();
   if (!charger.titre) { await M.afficher($("titre")); charger.titre = true; }
-  prepare = await M.preparerExercice({ uuid: D.uuid, id: D.ref, ...(pause ? { alea: pause.graine } : {}) }, 0);
+  prepare = await M.preparerExercice({ uuid: D.uuid, id: D.ref, ...(pause ? { alea: pause.graine } : {}) }, 0)
+    .catch(() => { pause = null; return M.preparerExercice({ uuid: D.uuid, id: D.ref }, 0); }); // tirage raté, rare : on en demande un autre
   actives = prepare.questions.map((q, i) => i).filter((i) => prepare.questions[i].interactive);
   if (!actives.length) throw new Error("aucune question interactive");
   k = justes = serie = faites = 0;

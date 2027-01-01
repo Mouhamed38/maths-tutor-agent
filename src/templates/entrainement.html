@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Entraînement · {{ fiche.titre }}</title>
     {# Page à part (sans base.html) : le moteur apporte son CSS et sa propre version de MathLive. #}
-    <link rel="stylesheet" href="{{ moteur.url }}/moteur.css">
+    {% if maison %}<link rel="stylesheet" href="{{ url_for('static', filename='lecons/katex/katex.min.css') }}">
+    {% else %}<link rel="stylesheet" href="{{ moteur.url }}/moteur.css">{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='lecons/entrainement.css') }}">
 </head>
 <body>
@@ -32,12 +33,12 @@
 </footer>
 <dialog id="aide" class="e-aide"><button type="button" class="e-second" id="fermer">Fermer</button><iframe title="Figure à manipuler" data-src="{{ url_for('lecons.lecon', slug=fiche.slug, figure=1) }}"></iframe></dialog>
 
-<p class="credit">
+{% if not maison %}<p class="credit">
     Exercice {{ exercice.ref }} généré par <a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>
     (association Coopmaths), logiciel libre sous licence GNU AGPLv3 ·
     <a href="{{ moteur.sources }}" target="_blank" rel="noopener">code source</a>
-</p>
-<script type="application/json" id="donnees">{{ {"moteur": moteur.url ~ "/moteur.js", "uuid": exercice.uuid, "ref": exercice.ref,
+</p>{% endif %}
+<script type="application/json" id="donnees">{{ {"moteur": url_for("static", filename="lecons/moteur_maison.js") if maison else moteur.url ~ "/moteur.js", "uuid": exercice.uuid, "ref": exercice.ref,
     "resultat": url_for("lecons.resultat", slug=fiche.slug, ref=exercice.ref) if enregistre else none,
     "position": url_for("lecons.position", slug=fiche.slug, ref=exercice.ref) if enregistre else none, "pause": pause,
     "suivant": url_for("lecons.entrainement", slug=fiche.slug, ref=suivant.ref) if suivant else none,

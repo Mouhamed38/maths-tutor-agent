@@ -5,6 +5,10 @@
 <h1>{{ fiche.titre }}</h1>
 {% include "_onglets_chapitre.html" %}
 
+{% if session.is_teacher %}
+<p class="e-prof"><a class="review-btn" href="{{ url_for('lecons.feuille_exercices', slug=fiche.slug) }}">Feuille à imprimer, avec corrigé</a></p>
+<p class="stat-line">Ci-dessous, les mêmes exercices que tes élèves. Tu peux les essayer : rien n'est enregistré.</p>
+{% endif %}
 {% if not moteur %}
 <div class="alert-banner">Les exercices ne sont pas encore installés. Lancer <code>python -m src.mathalea</code>.</div>
 {% endif %}
@@ -26,7 +30,7 @@
     {% endfor %}
 </ol>
 {% else %}
-<p>Coopmaths ne propose pas encore d'exercice interactif pour ce chapitre. La leçon contient déjà de quoi t'entraîner.</p>
+<p>Pas encore d'exercice pour ce chapitre. La leçon contient déjà de quoi t'entraîner.</p>
 {% endfor %}
-<p class="credit">Exercices : <a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>, association Coopmaths, logiciel libre sous licence GNU AGPLv3.</p>
+<p class="credit">{% if groupes.keys()|list != ["Exercices de l'application"] %}Exercices : <a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>, association Coopmaths, logiciel libre sous licence GNU AGPLv3.{% endif %}</p>
 {% endblock %}

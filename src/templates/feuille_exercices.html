@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Exercices · {{ fiche.titre }}</title>
+    {# Page à part (sans base.html) : le moteur apporte son CSS et sa propre version de MathLive. #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='lecons/katex/katex.min.css') }}">
+    {% if moteur %}<link rel="stylesheet" href="{{ moteur.url }}/moteur.css">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='lecons/entrainement.css') }}">
+</head>
+<body class="p-page">
+<header class="p-reglages">
+    <p><a href="{{ url_for('lecons.exercices_prof', niveau=fiche.niveau) }}">← Exercices et corrigés</a></p>
+    <h1>{{ fiche.titre }}</h1>
+    <details class="p-choix"{% if exercices|length > 1 %} open{% endif %}>
+        <summary>Choisir les exercices (<span id="compte"></span> sur {{ exercices|length }})</summary>
+        <p><button type="button" class="p-lien" id="tout">Tout cocher</button> <button type="button" class="p-lien" id="rien">Tout décocher</button></p>
+        <div id="liste">
+        {% for e in exercices %}
+            <label><input type="checkbox" value="{{ e.ref }}" data-uuid="{{ e.uuid }}" data-maison="{{ 1 if e.ref in maison else '' }}"> <span>{{ e.titre|latex_inline }}</span></label>
+        {% endfor %}
+        </div>
+    </details>
+    <p><label>Questions par exercice : <select id="nombre"><option value="">comme prévu</option>{% for n in (2, 3, 5, 8, 10) %}<option>{{ n }}</option>{% endfor %}</select></label></p>
+    <div class="e-actions">
+        <button type="button" id="faire">Préparer la feuille</button>
+        <button type="button" class="e-second" id="corriges" aria-pressed="false" disabled>Afficher les corrigés</button>
+    </div>
+    <div class="e-actions" id="impressions" hidden>
+        <button type="button" class="e-second" data-imprimer="enonces">Imprimer les énoncés</button>
+        <button type="button" class="e-second" data-imprimer="corrige">Imprimer le corrigé</button>
+        <button type="button" class="e-second" data-imprimer="tout">Imprimer les deux</button>
+    </div>
+    <p id="etat" role="status"></p>
+</header>
+<main id="feuille" hidden>
+    <div class="p-titre"><strong>{{ fiche.titre }}</strong><span>{{ niveau_nom }}</span><span class="p-nom">Nom :</span></div>
+    <div id="enonces"></div>
+    <section id="corrige"><div class="p-titre"><strong>Corrigé : {{ fiche.titre }}</strong><span>{{ niveau_nom }}</span></div><div id="corrections"></div></section>
+</main>
+<p class="credit">{% if moteur %}Exercices générés par <a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>
+    (association Coopmaths), logiciel libre sous licence GNU AGPLv3 · <a href="{{ moteur.sources }}" target="_blank" rel="noopener">code source</a>.
+    Certains exercices viennent de cette application.{% endif %}</p>
+<script type="application/json" id="donnees">{{ {"moteur": moteur.url ~ "/moteur.js" if moteur else none, "maison": url_for("static", filename="lecons/moteur_maison.js")}|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='lecons/feuille.js') }}"></script>
+</body>
+</html>
