@@ -7,7 +7,8 @@ formule LaTeX écrite par MathLive : elles sont converties à l'affichage, sans 
 import re
 from datetime import datetime, timedelta
 
-from src.models import Card, ReviewLog, StudentCardState, db
+from src import revisions
+from src.models import Card, ExerciceSuivi, ReviewLog, StudentCardState, db
 from src.programme import PROGRAMME
 
 MODELES = ("formule", "methode")
@@ -97,7 +98,7 @@ def a_revoir(lignes, maintenant=None):
     for carte, etat in lignes:
         if etat is None:
             neuves.append((carte, etat))
-        elif etat.repetitions == 0 and etat.interval_days == 0 and maintenant - etat.last_reviewed_at < timedelta(hours=1):
+        elif etat.repetitions == 0 and maintenant - etat.last_reviewed_at < timedelta(hours=1):
             ratees.append((carte, etat))
         elif etat.next_review_date <= maintenant:
             dues.append((carte, etat))
@@ -117,3 +118,17 @@ def supprimer(carte):
     ReviewLog.query.filter_by(card_id=carte.id).delete()
     db.session.delete(carte)
     db.session.commit()
+
+
+def exercices_suivis(student_id):
+    """Exercices de méthode qui reviennent pour cet élève, le plus proche d'abord."""
+    return ExerciceSuivi.query.filter_by(student_id=student_id).order_by(ExerciceSuivi.next_review_date, ExerciceSuivi.id).all()
+
+
+def exercices_a_revoir(student_id, maintenant=None):
+    """Ceux d'aujourd'hui : trois par jour au plus, les plus en retard d'abord."""
+    maintenant = maintenant or datetime.utcnow()
+    suivis, jour = exercices_suivis(student_id), revisions.jour_local(maintenant)
+    faits = sum(1 for s in suivis if s.last_reviewed_at and revisions.jour_local(s.last_reviewed_at) == jour)
+    dus = [s for s in suivis if s.next_review_date <= maintenant]
+    return dus[:max(0, revisions.EXERCICES_PAR_JOUR - faits)]

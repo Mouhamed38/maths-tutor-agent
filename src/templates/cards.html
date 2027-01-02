@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block mathlive %}{% endblock %}
 {% block tete %}{% include "_cartes_tete.html" %}{% endblock %}
 {% block content %}
 <h1>Mes cartes</h1>
@@ -8,6 +7,18 @@
     <a class="a-faire {{ 'premier' if not total }}" href="{{ url_for('add_card') }}"><strong>+ Créer une carte</strong></a>
 </div>
 {% if total and not dues %}<p class="stat-line">Toutes tes cartes sont à jour.</p>{% endif %}
+{% if suivis %}
+<h2 class="chapter-section-title">Mes exercices qui reviennent</h2>
+<p class="stat-line">Deux questions à chaque fois, avec de nouveaux nombres.</p>
+{% if exos_dus and not dues %}<p><a class="review-btn" href="{{ url_for('review_cards') }}">Faire {{ "l'exercice" if exos_dus == 1 else "les " ~ exos_dus ~ " exercices" }} du jour</a></p>{% endif %}
+<ul class="suivis">
+    {% for s, titre, quand in suivis %}
+    <li><a href="{{ url_for('lecons.exercices', slug=s.slug) }}">{{ titre|latex_inline }}<small>{% if s.total %}{{ s.justes }} sur {{ s.total }} la dernière fois, {% endif %}{{ quand }}</small></a>
+        <form action="{{ url_for('seance.choisir_rappel') }}" method="POST" onsubmit="return confirm('Cet exercice ne reviendra plus. Continuer ?');"><button name="retirer" value="{{ s.id }}" class="retirer" aria-label="Ne plus le revoir">✕</button></form></li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% if total %}<h2 class="chapter-section-title">Par chapitre</h2>{% endif %}
 
 {% for chapitre, cartes, a_faire in chapitres %}
 <details class="chapitre">

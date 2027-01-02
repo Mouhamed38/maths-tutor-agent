@@ -1,0 +1,8 @@
+{# L'énoncé d'un exercice à rendre : celui du catalogue dans un cadre, ou celui du professeur. Variables : exercise, corrige #}
+{% if exercise.ref %}
+<iframe class="cadre-enonce" title="Énoncé" src="{{ url_for('seance.enonce', slug=exercise.slug, ref=exercise.ref, graine=exercise.graine, questions=exercise.questions, corrige=1 if corrige else none) }}"></iframe>
+{% else %}
+<div class="question" data-carte>{{ exercise.statement|texte_carte }}</div>
+{% if exercise.image %}<img class="carte-image" src="{{ photo(exercise.image) }}" alt="Énoncé en image">{% endif %}
+{% if corrige and exercise.reference_answer %}<div class="answer"><strong>Réponse attendue</strong><div data-carte>{{ exercise.reference_answer|texte_carte }}</div></div>{% endif %}
+{% endif %}

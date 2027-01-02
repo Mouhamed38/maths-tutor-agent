@@ -1,0 +1,18 @@
+{# Ce que la séance laisse à l'élève. #}
+{% set plusieurs = ids|length > 1 %}
+{% if cartes_ajoutees or suivis_ajoutes or donnes_ajoutes %}
+<ul class="suivis">
+    {% for c, question, reponse in cartes_ajoutees %}
+    <li><span><em>Carte</em> <span data-carte>{{ question or "Image" }}</span><small>{% if plusieurs %}{{ noms[c.student_id] }}, {% endif %}à réviser dès ce soir</small></span>
+        <a href="{{ url_for('edit_card', card_id=c.id) }}">Modifier</a><button type="button" class="retirer" data-type="carte" data-id="{{ c.id }}" aria-label="Retirer cette carte">✕</button></li>
+    {% endfor %}
+    {% for s, e in suivis_ajoutes %}
+    <li><span><em>Méthode</em> <span data-carte>{{ e.titre }}</span><small>{% if plusieurs %}{{ noms[s.student_id] }}, {% endif %}revient à partir de demain</small></span>
+        <button type="button" class="retirer" data-type="suivi" data-id="{{ s.id }}" aria-label="Retirer cette méthode">✕</button></li>
+    {% endfor %}
+    {% for e in donnes_ajoutes %}
+    <li><span><em>À rendre</em> <span data-carte>{{ (e.statement|texte_carte) or "Énoncé en image" }}</span><small>{% if plusieurs %}{{ noms[e.student_id] }}, {% endif %}{{ e.pour_le|pour_le if e.pour_le else "sans date" }}</small></span>
+        <button type="button" class="retirer" data-type="exercice" data-id="{{ e.id }}" aria-label="Retirer cet exercice">✕</button></li>
+    {% endfor %}
+</ul>
+{% else %}<p class="stat-line">Rien d'ajouté pour l'instant.</p>{% endif %}

@@ -1,20 +1,21 @@
 {% extends "base.html" %}
-{% block tete %}<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">{% endblock %}
+{% block tete %}{% include "_cartes_tete.html" %}<script type="module" src="{{ url_for('static', filename='lecons/cadres.js') }}"></script><link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">{% endblock %}
 {% block content %}
 <h1>Exercices</h1>
-{% if exercise %}
-<div class="flashcard">
-    <strong>À rendre en photo{% if nombre > 1 %} (1 sur {{ nombre }}){% endif %}</strong>
-    {% if exercise.chapter %}<span class="chapter-tag">{{ exercise.chapter }}</span>{% endif %}
-    <div class="question">{{ exercise.statement }}</div>
-    <form action="{{ url_for('submit_exercise', exercise_id=exercise.id) }}" method="POST" enctype="multipart/form-data">
+{% for e in a_rendre %}
+<section class="flashcard rendu" id="exercice-{{ e.id }}">
+    <strong>Exercice {{ e.pour_le|pour_le if e.pour_le else "à rendre" }}</strong>
+    {% if e.chapter %}<span class="chapter-tag">{{ e.chapter }}</span>{% endif %}
+    {% with exercise = e %}{% include "_enonce.html" %}{% endwith %}
+    <p class="stat-line">Fais-le sur une feuille, puis prends ta feuille en photo.</p>
+    <form action="{{ url_for('submit_exercise', exercise_id=e.id) }}" method="POST" enctype="multipart/form-data">
         <label class="photo">Photo de ta réponse
-            <input type="file" name="photo" accept="image/*" capture="environment" required>
+            <input type="file" name="photo" accept="image/*" required>
         </label>
-        <button type="submit" class="reveal-btn">Envoyer</button>
+        <button type="submit" class="reveal-btn">Envoyer à mon prof</button>
     </form>
-</div>
-{% endif %}
+</section>
+{% endfor %}
 {% include '_correction.html' %}
 
 <h2 class="chapter-section-title">S'entraîner</h2>

@@ -11,11 +11,11 @@
 </head>
 <body>
 <header class="e-entete">
-    <a href="{{ url_for('lecons.exercices', slug=fiche.slug) }}" aria-label="Quitter l'exercice">✕</a>
+    <a href="{{ url_for('dashboard') if rappel else url_for('lecons.exercices', slug=fiche.slug) }}" aria-label="Quitter l'exercice">✕</a>
     <div class="e-jauge" id="jauge"></div>
     <span id="serie" class="e-serie" aria-live="polite"></span>
 </header>
-<p class="e-ref">Exercice {{ rang }} sur {{ nombre }} · {{ fiche.titre }}</p>
+<p class="e-ref">{% if rappel %}Ma révision du jour{% if reste > 1 %}, encore {{ reste }} exercices{% endif %}{% else %}Exercice {{ rang }} sur {{ nombre }}{% endif %} · {{ fiche.titre }}</p>
 <h1 id="titre">{{ exercice.titre }}</h1>
 <p id="reprise" class="e-reprise" hidden><span></span><button type="button">Recommencer</button></p>
 <main>
@@ -39,8 +39,10 @@
     <a href="{{ moteur.sources }}" target="_blank" rel="noopener">code source</a>
 </p>{% endif %}
 <script type="application/json" id="donnees">{{ {"moteur": url_for("static", filename="lecons/moteur_maison.js") if maison else moteur.url ~ "/moteur.js", "uuid": exercice.uuid, "ref": exercice.ref,
-    "resultat": url_for("lecons.resultat", slug=fiche.slug, ref=exercice.ref) if enregistre else none,
-    "position": url_for("lecons.position", slug=fiche.slug, ref=exercice.ref) if enregistre else none, "pause": pause,
+    "resultat": url_for("seance.rappel_resultat", suivi_id=rappel.id) if rappel else url_for("lecons.resultat", slug=fiche.slug, ref=exercice.ref) if enregistre else none,
+    "position": url_for("seance.rappel_position", suivi_id=rappel.id) if rappel else url_for("lecons.position", slug=fiche.slug, ref=exercice.ref) if enregistre else none,
+    "rappel": {"questions": questions, "continuer": url_for("review_cards"), "lecon": url_for("lecons.lecon", slug=fiche.slug), "accueil": url_for("dashboard")} if rappel else none,
+    "garder": {"url": url_for("seance.choisir_rappel"), "slug": fiche.slug} if enregistre and not rappel and not revient else none, "pause": pause,
     "suivant": url_for("lecons.entrainement", slug=fiche.slug, ref=suivant.ref) if suivant else none,
     "liste": url_for("lecons.exercices", slug=fiche.slug)}|tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='lecons/entrainement.js') }}"></script>

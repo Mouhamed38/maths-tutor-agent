@@ -10,6 +10,9 @@
         <img class="annot-overlay" src="{{ corrected.annotation_link }}" alt="Annotations de ton prof">
         {% endif %}
     </div>
+    {% if corrected.exercice and corrected.exercice.ref %}
+    <details><summary>L'énoncé et le corrigé</summary>{% with exercise = corrected.exercice, corrige = true %}{% include "_enonce.html" %}{% endwith %}</details>
+    {% endif %}
     {% if sub.feedback_text %}
     <p style="margin-top:8px; white-space: pre-line;">{{ sub.feedback_text }}</p>
     {% endif %}

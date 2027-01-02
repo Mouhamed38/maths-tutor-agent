@@ -17,7 +17,7 @@ from src import mathalea
 from src.programme import COMPLEMENTS, PROGRAMME
 from src.cartes import MODELES
 from src.exercices_maison import MAISON, PAR_REF
-from src.models import (db, Card, EntrainementEnCours, EntrainementResultat, FicheCours, JourActif, LeconProgres, LeconReponse,
+from src.models import (db, Card, EntrainementEnCours, EntrainementResultat, ExerciceSuivi, Exercise, FicheCours, JourActif, LeconProgres, LeconReponse,
                         MathaleaExercise, Student)
 
 bp = Blueprint("lecons", __name__)
@@ -108,7 +108,8 @@ def trouver_exercice(ref):
 # Défauts constatés dans cette version de MathALÉA : pas de corrigé, page vide, aucune réponse à saisir,
 # ou un tirage sur cent environ qui fige la page (seconde ligne)
 ECARTES = {"3Auto", "5N1L-5", "5N2C", "5N5autoA", "1G12-2",
-           "1A-S02-6", "2A-S2-6", "4C20-1", "5N3A", "1G12-1"}
+           "1A-S02-6", "2A-S2-6", "4C20-1", "5N3A", "1G12-1",
+           "5G5E-2"}  # ses nombres changent même avec la même graine : élève et corrigé ne concorderaient pas
 
 
 def exercices_mathalea(fiche):
@@ -182,11 +183,21 @@ def meilleurs_scores(student_id):
     return scores
 
 
+def chapitre_de_la_seance(student_id):
+    """(chapitre, date) du dernier ajout du professeur : méthode qui revient ou exercice à rendre."""
+    dates = [(s.slug, s.ajoute_le) for s in ExerciceSuivi.query.filter_by(student_id=student_id)]
+    dates += [(e.slug, e.donne_le) for e in Exercise.query.filter_by(student_id=student_id) if e.slug and e.donne_le]
+    return max(dates, key=lambda d: d[1]) if dates else None
+
+
 def avancement(student_id, lecons):
-    """({slug: progrès}, leçon conseillée) : la dernière commencée, sinon la première pas terminée."""
+    """({slug: progrès}, leçon conseillée) : celle de la dernière séance, la dernière commencée, sinon la première pas terminée."""
     progres = {p.slug: p for p in LeconProgres.query.filter_by(student_id=student_id)} if student_id else {}
     par_slug = {l.slug: l for l in lecons}
     en_cours = [p for p in progres.values() if p.slug in par_slug and p.etape and not p.termine_le]
+    vu = chapitre_de_la_seance(student_id) if student_id else None
+    if vu and vu[0] in par_slug and not (vu[0] in progres and progres[vu[0]].termine_le) and all(p.maj_le < vu[1] for p in en_cours):
+        return progres, par_slug[vu[0]]  # ce qu'on vient de voir en cours passe devant
     if en_cours:
         return progres, par_slug[max(en_cours, key=lambda p: p.maj_le).slug]
     return progres, next((l for l in lecons if not (l.slug in progres and progres[l.slug].termine_le)), None)
@@ -282,7 +293,9 @@ def page_du_chapitre(slug, vue, **plus):
         "exercices": url_for("lecons.exercices", slug=slug) if exos else None,
         "carte": url_for("add_card" if sid else "teacher_add_card", lecon=slug),
         "coopmaths": None if programme else url_for("fiche_detail", slug=slug),
-        "parcours": url_for("lecons.parcours", niveau=fiche.niveau), **plus,
+        # Ouverte pendant une séance, la leçon ramène à la séance
+        "parcours": (url_for("seance.page", chapitre=slug) if session.get("is_teacher") and not sid and session.get("seance_chapitre") == slug
+                     else url_for("lecons.parcours", niveau=fiche.niveau)), **plus,
     }
     return render_template("lecon.html", fiche=fiche, donnees=donnees, niveau_nom=NIVEAUX[fiche.niveau],
                            programme=programme, vue=vue, exos=exos)
@@ -321,6 +334,8 @@ def cartes_pretes(slug):
     """Cartes déjà écrites pour le chapitre : l'élève prend celles qu'il veut, le professeur les donne à ses élèves."""
     fiche = fiche_ou_404(slug)
     sid = session.get("student_id")
+    if request.args.get("seance") and session.get("is_teacher"):
+        sid = None  # depuis la séance, le professeur donne toujours à ses élèves
     if request.method == "GET":
         if sid:
             deja = [q for (q,) in db.session.query(Card.question).filter_by(student_id=sid, lecon=slug)]
@@ -461,7 +476,8 @@ def entrainement(slug, ref):
     rang, sid = refs.index(ref), session.get("student_id")
     pause = db.session.get(EntrainementEnCours, (sid, slug, ref)) if sid else None
     suivant = liste[rang + 1] if rang + 1 < len(liste) else None
-    return render_template("entrainement.html", fiche=fiche, exercice=liste[rang], moteur=moteur, maison=maison, suivant=suivant,
+    revient = bool(sid and ExerciceSuivi.query.filter_by(student_id=sid, ref=ref).first())
+    return render_template("entrainement.html", revient=revient, fiche=fiche, exercice=liste[rang], moteur=moteur, maison=maison, suivant=suivant,
                            rang=rang + 1, nombre=len(liste), enregistre=bool(sid),
                            pause={"graine": pause.graine, "position": pause.position, "justes": pause.justes,
                                   "comptees": pause.comptees} if pause else None)
@@ -475,6 +491,11 @@ def position(slug, ref):
         abort(403)
     if ref not in {e.ref for e in exercices_de(fiche_ou_404(slug))}:
         abort(404)
+    noter_position(sid, slug, ref)
+    return jsonify(ok=True)
+
+
+def noter_position(sid, slug, ref):
     d = request.get_json(silent=True)
     if not isinstance(d, dict):
         abort(400)
@@ -489,7 +510,6 @@ def position(slug, ref):
                                          questions=questions, justes=justes, comptees=comptees,
                                          maj_le=datetime.utcnow()))
     enregistrer(sid)
-    return jsonify(ok=True)
 
 
 @bp.route("/lecons/<slug>/exercices/<ref>/resultat", methods=["POST"])

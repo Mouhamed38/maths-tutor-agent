@@ -17,6 +17,9 @@ export function rendreCarte(texte) {
   }).join("");
 }
 
-for (const e of document.querySelectorAll("[data-carte]")) {
-  e.dataset.carte = e.textContent; e.innerHTML = rendreCarte(e.textContent); e.classList.add("pret");
+export function afficherCartes(racine = document) {
+  for (const e of racine.querySelectorAll("[data-carte]:not(.pret)")) {
+    e.dataset.carte = e.textContent; e.innerHTML = rendreCarte(e.textContent); e.classList.add("pret");
+  }
 }
+afficherCartes();

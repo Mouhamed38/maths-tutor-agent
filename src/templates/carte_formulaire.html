@@ -4,28 +4,7 @@
 {% block content %}
 {% if titre_lecon %}<p><a class="retour" href="{{ url_for('lecons.lecon', slug=lecon) }}">← Retour à la leçon</a></p>{% endif %}
 <h1>{{ "Modifier la carte" if carte else "Créer une carte" }}</h1>
-<form class="form-card creer-carte" method="POST" id="creer-carte" data-question="{{ question }}" data-reponse="{{ reponse }}">
-    {% if eleves is defined %}
-    <fieldset class="pastilles"><legend>Pour qui ?</legend>
-        {% for e in eleves %}<label><input type="checkbox" name="eleve" value="{{ e.id }}" {{ 'checked' if e.id in choisis }}><span>{{ e.full_name }}</span></label>{% else %}Aucun élève pour l'instant.{% endfor %}
-    </fieldset>
-    {% endif %}
-    <input type="hidden" name="lecon" value="{{ lecon }}">
-    <label>Chapitre
-        <input type="text" name="chapter" list="chapters-list" value="{{ chapitre }}" placeholder="Ex : Dérivation" autocomplete="off">
-    </label>
-    <datalist id="chapters-list">{% for c in chapters %}<option value="{{ c }}">{% endfor %}</datalist>
-    <fieldset class="pastilles"><legend class="invisible">Type de carte</legend>
-        <label><input type="radio" name="modele" value="formule" {{ 'checked' if modele != 'methode' }}><span>Formule</span></label>
-        <label><input type="radio" name="modele" value="methode" {{ 'checked' if modele == 'methode' }}><span>Méthode en étapes</span></label>
-    </fieldset>
-    <div id="recto"></div>
-    <div id="verso"></div>
-    <input type="hidden" name="question"><input type="hidden" name="answer">
-    <p class="alert-banner" id="manque" role="alert" hidden></p>
-    <button type="submit">{{ "Enregistrer" if carte else "Ajouter la carte" }}</button>
-    <noscript>Il faut JavaScript pour écrire une carte.</noscript>
-</form>
+{% include "_carte_form.html" %}
 {% if recentes %}
 <h2 class="chapter-section-title">Cartes de cette séance</h2>
 {% set montrer_chapitre = true %}

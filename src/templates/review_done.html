@@ -2,8 +2,8 @@
 {% block mathlive %}{% endblock %}
 {% block content %}
 <div class="done-message">
-    <h1>🎉 {{ "Chapitre à jour !" if chapitre else "Toutes tes cartes sont à jour !" }}</h1>
-    {% if prochaine %}<p>Prochaine carte dans {{ prochaine }}.</p>{% endif %}
+    <h1>🎉 {{ "Chapitre à jour !" if chapitre else "C'est fini pour aujourd'hui !" }}</h1>
+    {% if prochaine %}<p>Prochaine carte {{ prochaine }}.</p>{% endif %}
 </div>
 {% if lecon %}
 <a class="a-faire" href="{{ url_for('lecons.lecon', slug=lecon[0].slug) }}">

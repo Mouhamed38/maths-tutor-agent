@@ -25,7 +25,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from flask import Blueprint, abort, jsonify, request, session, url_for
 from sqlalchemy.exc import IntegrityError
 
-from src.cartes import a_revoir, cartes_et_etats
+from src.cartes import a_revoir, cartes_et_etats, exercices_a_revoir
 from src.models import AbonnementRappel, JourActif, Reglage, db
 
 bp = Blueprint("rappels", __name__)
@@ -105,8 +105,10 @@ def envoyer(abonnement, titre, texte, lien, contact):
 def message_du_soir(student_id, jour):
     """Ce qu'on dit à l'élève ce soir, ou None s'il n'y a rien à lui rappeler."""
     n = len(a_revoir(cartes_et_etats(student_id)))
-    if n:
-        return f"{n} carte{'s' if n > 1 else ''} à réviser. Quelques minutes suffisent."
+    e = len(exercices_a_revoir(student_id))
+    if n or e:
+        quoi = [f"{n} carte{'s' if n > 1 else ''}"] * bool(n) + [f"{e} exercice{'s' if e > 1 else ''}"] * bool(e)
+        return f"{' et '.join(quoi)} à réviser. Quelques minutes suffisent."
     if db.session.get(JourActif, (student_id, jour)) is None:
         return "Rien de fait aujourd'hui : une petite leçon ?"
     return None

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ exercice.titre }}</title>
+    {% if maison %}<link rel="stylesheet" href="{{ url_for('static', filename='lecons/katex/katex.min.css') }}">
+    {% else %}<link rel="stylesheet" href="{{ moteur.url }}/moteur.css">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='lecons/entrainement.css') }}">
+</head>
+<body class="n-page">
+<h1 id="titre">{{ exercice.titre }}</h1>
+<div id="enonce"><p class="e-ref">Préparation de l'énoncé…</p></div>
+{% if donnees.corrige %}<details id="n-corrige"><summary>Corrigé</summary><div id="corrections"></div></details>{% endif %}
+{% if not maison %}<p class="credit"><a href="https://coopmaths.fr/alea/" target="_blank" rel="noopener">MathALÉA</a>, GNU AGPLv3 · <a href="{{ moteur.sources }}" target="_blank" rel="noopener">code source</a></p>{% endif %}
+<script type="application/json" id="donnees">{{ donnees|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='lecons/enonce.js') }}"></script>
+</body>
+</html>

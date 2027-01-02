@@ -5,11 +5,12 @@
 {% for slug in get_flashed_messages(category_filter=["lecon"]) %}
 <p class="mot-ok">Pas grave, la carte reviendra à la fin. <a href="{{ url_for('lecons.lecon', slug=slug) }}">Revoir la leçon</a></p>
 {% endfor %}
-<p class="stat-line">{{ "Dernière carte" if reste == 1 else "Encore " ~ reste ~ " cartes" }}{% if chapitre %} dans ce chapitre{% endif %}</p>
+<p class="stat-line">{{ "Dernière carte" if reste == 1 else "Encore " ~ reste ~ " cartes" }}{% if chapitre %} dans ce chapitre{% endif %}{% if exos %}, puis {{ exos }} exercice{{ "s" if exos > 1 }}{% endif %}</p>
 <div class="flashcard" id="revision" data-modele="{{ card.modele or '' }}">
     {% if card.chapter %}<span class="chapter-tag">{{ card.chapter }}</span>{% endif %}
     <div class="question" data-carte>{{ question }}</div>
-    <div class="answer hidden" data-carte>{{ reponse }}</div>
+    {% if card.image_question %}<img class="carte-image" src="{{ photo(card.image_question) }}" alt="Image de la question">{% endif %}
+    <div class="answer hidden"><div data-carte>{{ reponse }}</div>{% if card.image_reponse %}<img class="carte-image" src="{{ photo(card.image_reponse) }}" alt="Image de la réponse">{% endif %}</div>
     <button type="button" class="reveal-btn">Voir la réponse</button>
     <form action="{{ url_for('review_card', card_id=card.id) }}" method="POST" class="rating-buttons hidden">
         {% if chapitre %}<input type="hidden" name="chapitre" value="{{ chapitre }}">{% endif %}

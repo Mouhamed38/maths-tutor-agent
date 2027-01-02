@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Suivi élèves  <a href="{{ url_for('teacher_submissions') }}">Corrections en attente →</a> </h1>
-<p><a href="{{ url_for('lecons.exercices_prof') }}">Exercices et corrigés →</a> ·
-<a href="{{ url_for('teacher_logout') }}">Se déconnecter de l'espace professeur</a></p>
-<p><a class="review-btn" href="{{ url_for('teacher_add_card') }}">+ Créer des cartes</a></p>
+<h1>Mes élèves</h1>
+<div class="deux-actions">
+    <a class="a-faire premier" href="{{ url_for('seance.page') }}"><strong>Commencer une séance</strong><span>Découverte, cartes, méthodes et exercice de la semaine</span></a>
+    {% if copies %}<a class="a-faire" href="{{ url_for('teacher_submissions') }}"><strong>{{ copies }} copie{{ "s" if copies > 1 }} à corriger</strong><span>Le corrigé est à côté de la photo</span></a>{% endif %}
+</div>
 {% if summary|selectattr("student.code", "none")|list %}
 <form action="{{ url_for('teacher_codes') }}" method="POST" class="bloc">
     <p>Certains élèves n'ont pas encore de code. Sans code, il suffit de taper leur prénom pour ouvrir leur compte.</p>
@@ -31,8 +32,10 @@
             <span class="heat-cell heat-{{ level }}" title="{{ day.date }} — {{ day.count }} carte(s)"></span>
         {% endfor %}
         </div>
-        <a class="review-btn" href="{{ url_for('teacher_student_detail', student_id=row.student.id) }}">Voir le détail</a>
+        <p class="teacher-card-liens"><a class="review-btn" href="{{ url_for('seance.page', eleve=row.student.id) }}">Séance</a>
+        <a href="{{ url_for('teacher_student_detail', student_id=row.student.id) }}">Voir son suivi</a></p>
     </div>
 {% endfor %}
 </div>
+<p class="stat-line"><a href="{{ url_for('teacher_logout') }}">Se déconnecter de l'espace professeur</a></p>
 {% endblock %}

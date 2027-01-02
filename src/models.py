@@ -22,6 +22,8 @@ class Card(db.Model):
     modele = db.Column(db.String(16))  # formule, methode ; vide pour les anciennes cartes, en LaTeX pur
     lecon = db.Column(db.String(32))  # slug de la leçon à revoir quand la carte est ratée
     creee_le = db.Column(db.DateTime, default=datetime.utcnow)
+    image_question = db.Column(db.String(255))  # nom du fichier, comme pour les copies
+    image_reponse = db.Column(db.String(255))
 
 class StudentCardState(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -45,6 +47,31 @@ class Exercise(db.Model):
     chapter = db.Column(db.String(255))
     statement = db.Column(db.Text, nullable=False)
     reference_answer = db.Column(db.Text)  # note pour toi seulement, pas pour correction auto
+    image = db.Column(db.String(255))
+    slug = db.Column(db.String(32))  # chapitre
+    ref = db.Column(db.String(64))  # exercice du catalogue ; la graine redonne les mêmes nombres, et le corrigé
+    graine = db.Column(db.String(64))
+    questions = db.Column(db.Integer)
+    pour_le = db.Column(db.Date)
+    donne_le = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ExerciceSuivi(db.Model):
+    """Exercice de méthode qui revient comme une carte, avec de nouvelles valeurs à chaque fois."""
+    __tablename__ = "exercice_suivi"
+    __table_args__ = (db.UniqueConstraint("student_id", "ref"),)
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student.id"), nullable=False, index=True)
+    slug = db.Column(db.String(32), nullable=False)
+    ref = db.Column(db.String(64), nullable=False)
+    ease_factor = db.Column(db.Float, default=2.5, nullable=False)
+    interval_days = db.Column(db.Integer, default=0, nullable=False)
+    repetitions = db.Column(db.Integer, default=0, nullable=False)
+    next_review_date = db.Column(db.DateTime, nullable=False)
+    last_reviewed_at = db.Column(db.DateTime)
+    justes = db.Column(db.Integer)  # dernier passage
+    total = db.Column(db.Integer)
+    ajoute_le = db.Column(db.DateTime, default=datetime.utcnow)
 
 class ExerciseSubmission(db.Model):
     id = db.Column(db.Integer, primary_key=True)

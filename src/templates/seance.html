@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block mathlive %}<script defer src="{{ url_for('static', filename='mathlive/mathlive.min.js') }}"></script>{% endblock %}
+{% block tete %}{% include "_cartes_tete.html" %}
+<link rel="stylesheet" href="{{ url_for('static', filename='lecons/lecons.css') }}">
+{% if fiche and eleves %}<script type="module" src="{{ url_for('static', filename='cartes/editeur.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='seance/seance.js') }}"></script>{% endif %}{% endblock %}
+{% block content %}
+<h1>Séance</h1>
+<form method="GET" id="choix" class="s-choix">
+    <input type="hidden" name="choix" value="1">
+    <fieldset class="pastilles"><legend>Avec qui ?</legend>
+        {% for e in tous %}<label><input type="checkbox" name="eleve" value="{{ e.id }}" {{ 'checked' if e.id in ids }} onchange="this.form.chapitre && (this.form.chapitre.disabled = true); this.form.submit()"><span>{{ e.full_name }}</span></label>
+        {% else %}<p>Aucun élève pour l'instant. Il apparaît ici dès qu'il s'est connecté une première fois.</p>{% endfor %}
+    </fieldset>
+    {% if eleves %}
+    <div class="s-chapitre">
+        <label>Classe <select name="niveau" onchange="this.form.chapitre.disabled = true; this.form.submit()">{% for code, nom in niveaux.items() %}<option value="{{ code }}" {{ 'selected' if code == niveau }}>{{ nom }}</option>{% endfor %}</select></label>
+        <label>Chapitre <select name="chapitre" onchange="this.form.submit()"><option value="">à choisir</option>
+            {% for partie, lecons in parties.items() %}<optgroup label="{{ partie }}">{% for l in lecons %}<option value="{{ l.slug }}" {{ 'selected' if fiche and l.slug == fiche.slug }}>{{ l.titre }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+    </div>
+    {% endif %}
+    <noscript><button>Valider</button></noscript>
+</form>
+
+{% for p in points %}
+<p class="s-point"><strong>{{ p.eleve.full_name }}</strong>
+    {% if not p.total %}n'a pas encore de carte{% elif p.cartes %}a {{ p.cartes }} carte{{ "s" if p.cartes > 1 }} en attente{% else %}est à jour dans ses cartes{% endif %}{% if p.rates %} · méthode à reprendre : {{ p.rates|join(", ")|replace("$", "") }}{% endif %}{% if p.fragiles %} · fragile : {{ p.fragiles|map(attribute="titre")|join(", ") }}{% endif %}
+    {% if p.copie %}· <a href="{{ url_for('teacher_submission_detail', submission_id=p.copie.id) }}">copie à corriger</a>{% endif %} · <a href="{{ url_for('teacher_student_detail', student_id=p.eleve.id) }}">son suivi</a></p>
+{% endfor %}
+
+{% if fiche and eleves %}
+{% if not moteur %}<div class="alert-banner">Les exercices ne sont pas encore installés. Lancer <code>python -m src.mathalea</code>.</div>{% endif %}
+<nav class="s-etapes" aria-label="Étapes de la séance"><a href="#decouvrir">1. Découvrir</a><a href="#cartes">2. Cartes</a><a href="#exercices">3. Exercices</a><a href="#bilan">4. Bilan</a></nav>
+
+<section class="s-partie" id="decouvrir">
+    <h2>1. Découvrir ensemble</h2>
+    <div class="deux-actions">
+        <a class="a-faire premier" href="{{ url_for('lecons.lecon', slug=fiche.slug) }}"><strong>Ouvrir la découverte</strong><span>{{ fiche.titre }}</span></a>
+        <a class="a-faire" href="{{ url_for('lecons.feuille', slug=fiche.slug) }}"><strong>Feuille de révision</strong><span>L'essentiel, à lire ou à imprimer</span></a>
+    </div>
+</section>
+
+<section class="s-partie" id="cartes">
+    <h2>2. Cartes</h2>
+    <p class="stat-line">Coche celles que tu veux donner. Touche une carte pour voir la réponse.</p>
+    <ul class="c-pretes" id="pretes"><li>Chargement des cartes prêtes…</li></ul>
+    <p class="s-ligne"><button type="button" class="reveal-btn" id="donner-cartes" disabled>Coche des cartes à donner</button></p>
+    <details class="s-ecrire" id="ecrire" {{ 'open' if cartes_ajoutees }}><summary>+ Écrire une carte</summary>
+        {% with seance = true, chapitre = fiche.titre, lecon = fiche.slug, question = "", reponse = "", modele = "formule", carte = none %}{% include "_carte_form.html" %}{% endwith %}
+    </details>
+</section>
+
+<section class="s-partie" id="exercices">
+    <h2>3. Exercices</h2>
+    <p class="stat-line"><strong>Faire revenir</strong> : deux questions de ce type reviennent dans ses révisions, avec d'autres nombres, de moins en moins souvent. <strong>Donner</strong> : tu vois l'exercice et son corrigé, puis il le fait sur feuille et t'envoie la photo.</p>
+    <ul class="s-exos">
+        {% for e in exercices %}
+        {% set pour = suivis.get(e.ref, []) %}
+        {% set tous_ont = pour|length == ids|length %}
+        <li data-ref="{{ e.ref }}">
+            <button type="button" class="s-titre">{{ e.titre|latex_inline }}</button>
+            <button type="button" class="secondaire s-voir">Donner</button>
+            <button type="button" class="secondaire s-revenir {{ 'actif' if tous_ont }}" aria-pressed="{{ 'true' if tous_ont else 'false' }}">{{ "✓ Revient" if tous_ont else "Faire revenir" }}</button>
+        </li>
+        {% endfor %}
+    </ul>
+    <p class="s-ligne"><button type="button" class="secondaire" id="plus" hidden>Voir tous les exercices</button> <a href="{{ url_for('lecons.feuille_exercices', slug=fiche.slug) }}">Feuille à imprimer</a></p>
+    <details class="s-ecrire" id="ecrire-exo"><summary>+ Donner mon propre exercice</summary>
+        <form class="form-card" method="POST" action="{{ url_for('seance.donner_le_mien') }}" enctype="multipart/form-data" id="mon-exercice">
+            {% for id in ids %}<input type="hidden" name="eleve" value="{{ id }}">{% endfor %}
+            <input type="hidden" name="slug" value="{{ fiche.slug }}"><input type="hidden" name="enonce"><input type="hidden" name="reponse">
+            <div id="mon-enonce"></div><div id="ma-reponse"></div>
+            <label class="s-date">Pour le <input type="date" name="pour_le" value="{{ dans_une_semaine }}"></label>
+            <p class="alert-banner" id="exo-manque" role="alert" hidden></p>
+            <button type="submit">Donner cet exercice</button>
+        </form>
+    </details>
+</section>
+
+<section class="s-partie" id="bilan">
+    <h2>4. Bilan de la séance</h2>
+    <div id="ajouts">{% include "_seance_ajouts.html" %}</div>
+</section>
+
+<dialog id="apercu" class="s-apercu">
+    <iframe class="cadre-enonce" title="Aperçu de l'exercice"></iframe>
+    <div class="s-actions">
+        <button type="button" class="secondaire" id="autres">Autres valeurs</button>
+        <label>Questions <select id="nombre">{% for n in range(1, 7) %}<option {{ 'selected' if n == 3 }}>{{ n }}</option>{% endfor %}</select></label>
+        <label>Pour le <input type="date" id="pour-le" value="{{ dans_une_semaine }}"></label>
+        <button type="button" class="reveal-btn" id="donner">Donner à rendre</button>
+        <button type="button" class="secondaire" id="fermer">Fermer</button>
+    </div>
+    <p class="stat-line" id="apercu-dit" role="status"></p>
+</dialog>
+<script type="application/json" id="seance">{{ {"eleves": ids, "slug": fiche.slug, "contenu": url_for("static", filename="lecons/contenu/" ~ module ~ ".js"),
+    "cartes": url_for("lecons.cartes_pretes", slug=fiche.slug, seance=1), "deja": url_for("seance.cartes_deja", slug=fiche.slug, eleve=ids),
+    "suivre": url_for("seance.faire_revenir"), "donner": url_for("seance.donner"), "retirer": url_for("seance.retirer"),
+    "ajouts": url_for("seance.liste_ajouts", eleve=ids), "enonce": url_for("seance.enonce", slug=fiche.slug, ref="REF"),
+    "essai": url_for("lecons.entrainement", slug=fiche.slug, ref="REF")}|tojson }}</script>
+{% elif eleves %}
+<p class="s-vide">Choisis un chapitre : la découverte, les cartes et les exercices s'affichent ici.</p>
+{% endif %}
+{% endblock %}

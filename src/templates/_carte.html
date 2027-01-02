@@ -1,7 +1,7 @@
 {# Une carte repliée : la question, puis la réponse au toucher. Variables : c, question, reponse, dans_eleve #}
 <details class="carte">
-    <summary><span data-carte>{{ question }}</span>{% if montrer_chapitre and c.chapter %}<small>{{ c.chapter }}</small>{% endif %}</summary>
-    <div class="answer" data-carte>{{ reponse }}</div>
+    <summary><span data-carte>{{ question }}</span>{% if c.image_question %}<img class="carte-image" src="{{ photo(c.image_question) }}" alt="" loading="lazy">{% endif %}{% if montrer_chapitre and c.chapter %}<small>{{ c.chapter }}</small>{% endif %}</summary>
+    <div class="answer"><div data-carte>{{ reponse }}</div>{% if c.image_reponse %}<img class="carte-image" src="{{ photo(c.image_reponse) }}" alt="" loading="lazy">{% endif %}</div>
     <div class="card-actions">
         <a href="{{ url_for('edit_card', card_id=c.id) }}">Modifier</a>
         <form action="{{ url_for('delete_card', card_id=c.id) }}" method="POST" onsubmit="return confirm('Supprimer cette carte ?');">

@@ -25,10 +25,11 @@
 </section>
 {% endif %}
 
-{% if cards_due %}
+{% set a_reviser = cards_due or exos_due %}
+{% if a_reviser %}
 <a class="a-faire premier" href="{{ url_for('review_cards') }}">
-    <strong>Réviser {{ "ma carte" if cards_due == 1 else "mes " ~ cards_due ~ " cartes" }}</strong>
-    <span>{{ "Commence par là" }}</span>
+    <strong>Ma révision du jour</strong>
+    <span>{% if cards_due %}{{ cards_due }} carte{{ "s" if cards_due > 1 }}{% endif %}{{ " et " if cards_due and exos_due }}{% if exos_due %}{{ exos_due }} petit{{ "s" if exos_due > 1 }} exercice{{ "s" if exos_due > 1 }}{% endif %}</span>
 </a>
 {% elif not nb_cartes %}
 <a class="a-faire" href="{{ url_for('add_card') }}">
@@ -36,25 +37,25 @@
 </a>
 {% endif %}
 
+{% for e in a_rendre[:3] %}
+<a class="a-faire" href="{{ url_for('review_exercises') }}#exercice-{{ e.id }}">
+    <strong>Exercice {{ e.pour_le|pour_le if e.pour_le else "à rendre" }}</strong><span>{{ e.statement|truncate(70) if e.statement and "$" not in e.statement and "\\" not in e.statement else e.chapter or "À faire sur une feuille" }}</span>
+</a>
+{% endfor %}
+
 {% if lecon %}
-<a class="a-faire {{ 'premier' if not cards_due }}" href="{{ url_for('lecons.lecon', slug=lecon[0].slug) }}">
+<a class="a-faire {{ 'premier' if not a_reviser and not a_rendre }}" href="{{ url_for('lecons.lecon', slug=lecon[0].slug) }}">
     <strong>{{ "Continuer ma leçon" if lecon[1] else "Commencer une leçon" }}</strong><span>{{ lecon[0].titre }}</span>
 </a>
 {% endif %}
 
-{% if exercises_todo %}
-<a class="a-faire" href="{{ url_for('review_exercises') }}">
-    <strong>{{ exercises_todo }} exercice{{ 's' if exercises_todo > 1 }} à rendre</strong><span>En photo, corrigé par ton prof</span>
-</a>
-{% endif %}
-
-{% if nb_cartes and not cards_due %}<p class="stat-line">Tes cartes sont à jour. Prochaine révision dans {{ prochaine }}.</p>{% endif %}
+{% if nb_cartes and not a_reviser %}<p class="stat-line">Tes cartes sont à jour. Prochaine révision {{ prochaine }}.</p>{% endif %}
 {% if nb_cartes %}<p><a href="{{ url_for('add_card') }}">+ Créer une carte</a></p>{% endif %}
 
 <section class="bloc reglages" id="appli" data-cle="{{ url_for('rappels.cle_publique') }}" data-activer="{{ url_for('rappels.activer') }}" data-arreter="{{ url_for('rappels.arreter') }}">
     <h2>Sur mon téléphone</h2>
     <div class="reglage">
-        <span>Rappel du soir, s'il reste des cartes</span>
+        <span>Rappel du soir, s'il reste à réviser</span>
         <span class="reglage-actions">
             <label>vers <select id="rappel-heure">{% for h in heures %}<option value="{{ h }}" {{ 'selected' if h == 18 }}>{{ h }} h</option>{% endfor %}</select></label>
             <button type="button" id="rappel" class="secondaire">Activer</button>

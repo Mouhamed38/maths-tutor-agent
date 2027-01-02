@@ -24,9 +24,10 @@ const noter = () => {
 async function charger() {
   await M.initialiser();
   if (!charger.titre) { await M.afficher($("titre")); charger.titre = true; }
-  prepare = await M.preparerExercice({ uuid: D.uuid, id: D.ref, ...(pause ? { alea: pause.graine } : {}) }, 0)
-    .catch(() => { pause = null; return M.preparerExercice({ uuid: D.uuid, id: D.ref }, 0); }); // tirage raté, rare : on en demande un autre
-  actives = prepare.questions.map((q, i) => i).filter((i) => prepare.questions[i].interactive);
+  const demande = { uuid: D.uuid, id: D.ref, ...(D.rappel ? { nbQuestions: D.rappel.questions } : {}) };
+  prepare = await M.preparerExercice({ ...demande, ...(pause ? { alea: pause.graine } : {}) }, 0)
+    .catch(() => { pause = null; return M.preparerExercice(demande, 0); }); // tirage raté, rare : on en demande un autre
+  actives = prepare.questions.map((q, i) => i).filter((i) => prepare.questions[i].interactive).slice(0, D.rappel?.questions);
   if (!actives.length) throw new Error("aucune question interactive");
   k = justes = serie = faites = 0;
   const reprise = pause && pause.position > 0 && pause.position <= actives.length ? pause : null; pause = null;
@@ -59,10 +60,35 @@ function bilan() {
   document.querySelectorAll(".e-question").forEach((s) => { s.hidden = true; });
   k = actives.length; jauge(); $("pied").hidden = true; $("contexte").hidden = true; $("reprise").hidden = true;
   const taux = faites ? justes / faites : 0, f = $("fin"); f.hidden = false;
+  if (D.rappel) return bilanRappel(f);
   f.innerHTML = `<div class="e-score">${justes} / ${faites}</div><p>${taux >= .8 ? "C'est maîtrisé, bravo !" : taux >= .5 ? "Tu y es presque. Refais une série avec d'autres nombres." : "Reprends la leçon, puis retente : les nombres changeront."}</p><div class="e-actions"><button type="button" id="refaire" class="${taux >= .8 ? "e-second" : ""}">Refaire avec d'autres nombres</button>${D.suivant ? `<a class="${taux >= .8 ? "" : "e-second"}" href="${D.suivant}">Exercice suivant</a>` : ""}<a class="e-second" href="${D.liste}">Tous les exercices</a></div>`;
   $("refaire").addEventListener("click", () => charger().catch(echec));
+  if (D.garder) proposerRappel(f);
   if (!D.position) local(null);
   if (D.resultat && faites) envoyer(D.resultat, { justes, total: faites }).catch(() => f.append("Ton score n'a pas pu être enregistré : vérifie ta connexion."));
+}
+/** Exercice qui revient : le serveur choisit la prochaine date, puis la révision continue. */
+async function bilanRappel(f) {
+  const mot = justes === faites && faites ? "C'est acquis." : justes ? "Presque : relis la correction qui t'a manqué." : "Relis la méthode dans la leçon, tu vas la retrouver.";
+  f.innerHTML = `<div class="e-score">${justes} / ${faites}</div><p>${mot} <span id="quand"></span></p><div class="e-actions" id="suite"></div>`;
+  try {
+    await file.catch(() => {});
+    const r = await fetch(D.resultat, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ justes, total: faites }) }); if (!r.ok) throw new Error(r.status);
+    const { quand } = await r.json(); $("quand").textContent = `Il reviendra ${quand}, avec d'autres nombres.`;
+    $("suite").innerHTML = `<a href="${D.rappel.continuer}">Continuer</a>${justes < faites ? `<a class="e-second" href="${D.rappel.lecon}">Revoir la leçon</a>` : ""}`;
+  } catch {
+    $("quand").textContent = "Ton résultat n'a pas pu être enregistré."; $("suite").innerHTML = "<button type=\"button\">Réessayer</button>";
+    $("suite").firstChild.addEventListener("click", () => bilanRappel(f));
+  }
+}
+function proposerRappel(f) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "e-garder"; b.textContent = "+ Le revoir dans mes révisions";
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { const r = await fetch(D.garder.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: D.garder.slug, ref: D.ref }) }); if (!r.ok) throw new Error(r.status); b.textContent = "✓ Il reviendra demain, avec d'autres nombres"; D.garder = null; }
+    catch { b.disabled = false; b.textContent = "Pas enregistré : réessayer"; }
+  });
+  f.append(b);
 }
 $("action").addEventListener("click", () => { if (!verifiee) verifier(); else if (++k < actives.length) montrer(); else bilan(); });
 $("reprise").lastElementChild.addEventListener("click", () => charger().catch(echec));

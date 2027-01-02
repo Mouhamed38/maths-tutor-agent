@@ -31,11 +31,11 @@
             {{ onglet("review_exercises", "Exercices", "✎", ["review_exercises", "add_exercise", "lecons.exercices"]) }}
         </div>
         {% elif session.is_teacher %}
-            <a href="{{ url_for('teacher_dashboard') }}">Suivi élèves</a>
-            <a href="{{ url_for('teacher_add_card') }}">Créer des cartes</a>
+            <a href="{{ url_for('seance.page') }}">Séance</a>
+            <a href="{{ url_for('teacher_dashboard') }}">Élèves</a>
+            <a href="{{ url_for('teacher_submissions') }}">Copies</a>
             <a href="{{ url_for('lecons.parcours') }}">Leçons</a>
-            <a href="{{ url_for('lecons.exercices_prof') }}">Exercices et corrigés</a>
-            <a href="{{ url_for('fiches_liste') }}">Fiches de cours</a>
+            <a href="{{ url_for('lecons.exercices_prof') }}">Feuilles d'exercices</a>
         {% endif %}
     </nav>
     {% for message in get_flashed_messages(category_filter=["message"]) %}

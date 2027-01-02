@@ -2,16 +2,16 @@
 import { rendreCarte } from "./carte.js";
 
 const carte = document.getElementById("revision"), reponse = carte.querySelector(".answer");
-const bouton = carte.querySelector(".reveal-btn"), notes = carte.querySelector(".rating-buttons");
-const etapes = carte.dataset.modele === "methode" ? reponse.dataset.carte.split("\n").filter((t) => t.trim()) : [];
+const bouton = carte.querySelector(".reveal-btn"), texte = reponse.querySelector("[data-carte]"), notes = carte.querySelector(".rating-buttons");
+const etapes = carte.dataset.modele === "methode" ? texte.dataset.carte.split("\n").filter((t) => t.trim()) : [];
 let vues = 0;
 
 const fini = () => { bouton.remove(); notes.classList.remove("hidden"); carte.querySelector(".vers-lecon")?.classList.remove("hidden"); };
 function devoiler() {
   reponse.classList.remove("hidden");
   if (etapes.length < 2) return fini();
-  if (!vues) reponse.replaceChildren(document.createElement("ol"));
-  const li = document.createElement("li"); li.innerHTML = rendreCarte(etapes[vues++]); reponse.firstChild.append(li);
+  if (!vues) texte.replaceChildren(document.createElement("ol"));
+  const li = document.createElement("li"); li.innerHTML = rendreCarte(etapes[vues++]); texte.firstChild.append(li);
   if (vues === etapes.length) fini(); else bouton.textContent = `Étape suivante (${vues} sur ${etapes.length})`;
 }
 if (etapes.length > 1) bouton.textContent = "Voir la première étape";

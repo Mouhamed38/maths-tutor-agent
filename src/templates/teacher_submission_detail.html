@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% block tete %}{% include "_cartes_tete.html" %}<script type="module" src="{{ url_for('static', filename='lecons/cadres.js') }}"></script>{% endblock %}
 {% block content %}
 <h1>{{ student.full_name }}</h1>
 <div class="flashcard">
-    <span class="chapter-tag">{{ exercise.chapter }}</span>
-    <div class="question">{{ exercise.statement }}</div>
+    {% if exercise.chapter %}<span class="chapter-tag">{{ exercise.chapter }}</span>{% endif %}
+    {% with corrige = true %}{% include "_enonce.html" %}{% endwith %}
 
     {# La photo + deux calques : "draw" (tes traits) et "stamp" (note et mot en haut à droite). #}
     <div class="annot-wrap" id="annotWrap" style="margin:16px 0;">
@@ -27,33 +28,14 @@
 </div>
 
 <form method="POST" class="form-card" style="margin-top:20px;">
-    <input type="hidden" name="action" value="a_revoir">
     <input type="hidden" name="annotation_data">
-    <label>À revoir — correction
-        <textarea name="feedback_raw" required></textarea>
+    <label>Ton commentaire (facultatif)
+        <textarea name="feedback_raw" placeholder="Écris comme ça vient : le texte est remis au propre pour l'élève"></textarea>
     </label>
-    <button type="submit" class="action-btn danger">À revoir</button>
-</form>
-
-<form method="POST" class="form-card" style="margin-top:20px;">
-    <input type="hidden" name="action" value="petite_erreur">
-    <input type="hidden" name="annotation_data">
-    <label>Petite erreur — note (13 à 16)
-        <input type="number" name="grade" min="13" max="16" required>
-    </label>
-    <label>Correction
-        <textarea name="feedback_raw" required></textarea>
-    </label>
-    <button type="submit" class="action-btn warning">Petite erreur</button>
-</form>
-
-<form method="POST" class="form-card" style="margin-top:20px;">
-    <input type="hidden" name="action" value="reussi">
-    <input type="hidden" name="annotation_data">
-    <label>Réussi — note (17 à 20)
-        <input type="number" name="grade" min="17" max="20" required>
-    </label>
-    <button type="submit" class="action-btn success">Réussi</button>
+    <label class="s-date">Note sur 20 <input type="number" name="grade" min="13" max="20" required></label>
+    <p class="stat-line">17 et plus : réussi. De 13 à 16 : petite erreur, l'exercice reste à refaire. En dessous, choisis « À refaire », sans note.</p>
+    <p class="s-ligne"><button name="action" value="note" class="action-btn success">Envoyer avec la note</button>
+    <button name="action" value="a_revoir" class="action-btn danger" formnovalidate>À refaire</button></p>
 </form>
 
 <a href="{{ url_for('teacher_submissions') }}">← Corrections en attente</a> ·

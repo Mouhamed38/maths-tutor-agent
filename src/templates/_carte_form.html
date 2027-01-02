@@ -1,0 +1,28 @@
+{# Le formulaire de création d'une carte : page à part, ou dans la séance (élèves et chapitre déjà choisis). #}
+<form class="form-card creer-carte" method="POST" enctype="multipart/form-data" id="creer-carte" {% if seance is defined %}action="{{ url_for('teacher_add_card') }}" data-seance{% endif %} data-question="{{ question }}" data-reponse="{{ reponse }}"
+    {% if carte and carte.image_question %}data-image-question="{{ photo(carte.image_question) }}"{% endif %} {% if carte and carte.image_reponse %}data-image-reponse="{{ photo(carte.image_reponse) }}"{% endif %}>
+    {% if seance is defined %}<input type="hidden" name="seance" value="1"><input type="hidden" name="chapter" value="{{ chapitre }}">
+    {% for id in ids %}<input type="hidden" name="eleve" value="{{ id }}">{% endfor %}{% endif %}
+    {% if eleves is defined and seance is not defined %}
+    <fieldset class="pastilles"><legend>Pour qui ?</legend>
+        {% for e in eleves %}<label><input type="checkbox" name="eleve" value="{{ e.id }}" {{ 'checked' if e.id in choisis }}><span>{{ e.full_name }}</span></label>{% else %}Aucun élève pour l'instant.{% endfor %}
+    </fieldset>
+    {% endif %}
+    <input type="hidden" name="lecon" value="{{ lecon }}">
+    {% if seance is not defined %}
+    <label>Chapitre
+        <input type="text" name="chapter" list="chapters-list" value="{{ chapitre }}" placeholder="Ex : Dérivation" autocomplete="off">
+    </label>
+    <datalist id="chapters-list">{% for c in chapters %}<option value="{{ c }}">{% endfor %}</datalist>
+    {% endif %}
+    <fieldset class="pastilles"><legend class="invisible">Type de carte</legend>
+        <label><input type="radio" name="modele" value="formule" {{ 'checked' if modele != 'methode' }}><span>Formule</span></label>
+        <label><input type="radio" name="modele" value="methode" {{ 'checked' if modele == 'methode' }}><span>Méthode en étapes</span></label>
+    </fieldset>
+    <div id="recto"></div>
+    <div id="verso"></div>
+    <input type="hidden" name="question"><input type="hidden" name="answer">
+    <p class="alert-banner" id="manque" role="alert" hidden></p>
+    <button type="submit">{{ "Enregistrer" if carte else "Ajouter la carte" }}</button>
+    <noscript>Il faut JavaScript pour écrire une carte.</noscript>
+</form>

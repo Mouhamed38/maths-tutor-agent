@@ -1,5 +1,6 @@
 import io
 import os
+import secrets
 import boto3
 from botocore.client import Config
 
@@ -54,3 +55,22 @@ def save_bytes(data, filename, content_type, local_folder):
     else:
         with open(os.path.join(local_folder, filename), "wb") as f:
             f.write(data)
+
+
+SIGNATURES = ((b"\xff\xd8\xff", "jpg", "image/jpeg"), (b"\x89PNG\r\n\x1a\n", "png", "image/png"), (b"GIF8", "gif", "image/gif"))
+
+
+def save_image(fichier, prefixe, local_folder):
+    """Enregistre une image envoyée par un formulaire sous un nom impossible à deviner.
+    None s'il n'y a pas d'image ; ValueError si le fichier n'en est pas une."""
+    if fichier is None or not fichier.filename:
+        return None
+    data = fichier.read()
+    forme = next(((ext, t) for debut, ext, t in SIGNATURES if data.startswith(debut)), None)
+    if forme is None and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        forme = ("webp", "image/webp")
+    if forme is None:
+        raise ValueError("format d'image inconnu")
+    nom = f"{prefixe}_{secrets.token_hex(12)}.{forme[0]}"
+    save_bytes(data, nom, forme[1], local_folder)
+    return nom

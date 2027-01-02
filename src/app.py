@@ -5,7 +5,7 @@ import mimetypes
 import os
 import re
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 import httpx
@@ -22,12 +22,13 @@ from langchain_core.messages import SystemMessage, HumanMessage
 
 from src.models import db, Student, Card, StudentCardState, ReviewLog, Exercise, ExerciseSubmission, MathaleaExercise, FicheCours, LeconProgres
 from src import mathalea
-from src import comptes, rappels
-from src.cartes import (MODELES, a_revoir, cartes_et_etats, en_texte, lecon_du_chapitre, prochaine_revision,
+from src import comptes, rappels, revisions
+from src.cartes import (MODELES, a_revoir, cartes_et_etats, en_texte, exercices_a_revoir, exercices_suivis, lecon_du_chapitre, prochaine_revision,
                         supprimer)
 from src.graph import report_app
 from src.lecons import (NIVEAUX, bilan_eleve, bp as lecons_bp, enregistrer, entrainements_du_niveau, lecon_a_continuer,
                         lecons_du_niveau, serie_de_jours, titre_de_lecon, total_points)
+from src import seance
 
 app = Flask(__name__)
 
@@ -59,6 +60,7 @@ TEACHER_PASSWORD = os.environ.get("TEACHER_PASSWORD")
 db.init_app(app)
 app.register_blueprint(lecons_bp)
 app.register_blueprint(rappels.bp)
+app.register_blueprint(seance.bp)
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=180)  # l'élève reste connecté sur son téléphone
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
@@ -68,7 +70,10 @@ COLONNES_AJOUTEES = {
     "exercise_submission": {"annotation_path": "VARCHAR(500)"},
     "student": {"niveau": "VARCHAR(16)", "code": "VARCHAR(8)", "code_note": "BOOLEAN", "code_essais": "INTEGER",
                 "code_bloque": "TIMESTAMP"},
-    "card": {"modele": "VARCHAR(16)", "lecon": "VARCHAR(32)", "creee_le": "TIMESTAMP"},
+    "card": {"modele": "VARCHAR(16)", "lecon": "VARCHAR(32)", "creee_le": "TIMESTAMP",
+             "image_question": "VARCHAR(255)", "image_reponse": "VARCHAR(255)"},
+    "exercise": {"image": "VARCHAR(255)", "slug": "VARCHAR(32)", "ref": "VARCHAR(64)", "graine": "VARCHAR(64)",
+                 "questions": "INTEGER", "pour_le": "DATE", "donne_le": "TIMESTAMP"},
 }
 
 
@@ -125,8 +130,11 @@ Règles strictes :
 
 def structurer_correction(texte_brut):
     messages = [SystemMessage(content=REFORMULATION_PROMPT), HumanMessage(content=texte_brut)]
-    reponse = correction_llm.invoke(messages)
-    return reponse.content
+    try:
+        return correction_llm.invoke(messages).content
+    except Exception:  # service indisponible ou sans clé : la correction part telle que tu l'as écrite
+        app.logger.exception("Reformulation impossible")
+        return texte_brut
 
 def compute_student_stats(student_id):
     now = datetime.utcnow()
@@ -193,72 +201,6 @@ def compute_student_stats(student_id):
         "heatmap": heatmap,
         "chapters": chapters,
     }
-def format_interval(delta):
-    minutes = delta.total_seconds() / 60
-    if minutes < 60:
-        return f"{int(minutes)}\u00a0min"
-    if minutes < 24 * 60:
-        return f"{int(minutes // 60)}\u00a0h"
-    days = delta.days
-    if days < 30:
-        return f"{days}\u00a0j"
-    return f"{round(days / 30)}\u00a0mois"
-
-
-def hard_schedule(interval_days):
-    """Que faire quand l'élève répond 'difficile' ?
-    - carte nouvelle ou en apprentissage (intervalle 0) : on la revoit dans 10 min ;
-    - carte déjà installée : on la fait reculer à ~30 % de son intervalle (10 j -> 3 j), 1 jour minimum.
-    Retourne (nouvel intervalle en jours, délai avant la prochaine révision)."""
-    if interval_days == 0:
-        return 0, timedelta(minutes=10)
-    new_interval = max(1, round(interval_days * 0.3))
-    return new_interval, timedelta(days=new_interval)
-
-
-def preview_intervals(state):
-    ease = state.ease_factor if state else 2.5
-    interval = state.interval_days if state else 0
-
-    good_interval = 1 if interval == 0 else round(interval * ease)
-    easy_interval = 4 if interval == 0 else round(interval * (ease + 0.15) * 1.3)
-
-    _, hard_delay = hard_schedule(interval)
-
-    return {
-        "again": format_interval(timedelta(minutes=1)),
-        "hard": format_interval(hard_delay),
-        "good": format_interval(timedelta(days=good_interval)),
-        "easy": format_interval(timedelta(days=easy_interval)),
-    }
-def apply_sm2(state, quality):
-    now = datetime.utcnow()
-
-    if quality == "again":
-        state.repetitions = 0
-        state.interval_days = 0
-        state.ease_factor = max(1.3, state.ease_factor - 0.2)
-        next_review = now + timedelta(minutes=1)
-
-    elif quality == "hard":
-        state.repetitions += 1
-        state.ease_factor = max(1.3, state.ease_factor - 0.15)
-        state.interval_days, delay = hard_schedule(state.interval_days)
-        next_review = now + delay
-
-    elif quality == "good":
-        state.repetitions += 1
-        state.interval_days = 1 if state.interval_days == 0 else round(state.interval_days * state.ease_factor)
-        next_review = now + timedelta(days=state.interval_days)
-
-    elif quality == "easy":
-        state.repetitions += 1
-        state.ease_factor += 0.15
-        state.interval_days = 4 if state.interval_days == 0 else round(state.interval_days * state.ease_factor * 1.3)
-        next_review = now + timedelta(days=state.interval_days)
-
-    state.next_review_date = next_review
-    state.last_reviewed_at = now
 DUREE_SESSION_PROF = 12 * 3600
 
 
@@ -348,15 +290,37 @@ def choisir_classe():
     return redirect(url_for("dashboard"))
 
 
-def exercice_a_rendre(student_id):
-    """(premier exercice à rendre en photo, nombre d'exercices à rendre)"""
+def exercices_a_rendre(student_id):
+    """Exercices à rendre en photo, le plus urgent d'abord."""
     a_faire = []
-    for exo in Exercise.query.filter_by(student_id=student_id).order_by(Exercise.id).all():
+    exos = Exercise.query.filter_by(student_id=student_id).order_by(Exercise.id).all()
+    for exo in sorted(exos, key=lambda e: (e.pour_le is None, e.pour_le or date.max)):
         last_sub = (ExerciseSubmission.query.filter_by(exercise_id=exo.id, student_id=student_id)
                     .order_by(ExerciseSubmission.submitted_at.desc()).first())
         if last_sub is None or last_sub.status in ("a_revoir", "petite_erreur"):
             a_faire.append(exo)
-    return (a_faire[0] if a_faire else None), len(a_faire)
+    return a_faire
+
+
+JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+
+
+@app.template_filter("pour_le")
+def pour_le(jour):
+    """« pour demain », « pour jeudi », « pour le 12/01 », « en retard »."""
+    reste = (jour - revisions.jour_local(datetime.utcnow())).days
+    if reste < 0:
+        return f"à rendre depuis le {jour:%d/%m}"
+    return ("pour aujourd'hui", "pour demain")[reste] if reste < 2 else f"pour {JOURS[jour.weekday()]}" if reste < 7 else f"pour {JOURS[jour.weekday()]} {jour:%d/%m}"
+
+
+@app.template_filter("texte_carte")
+def texte_carte(texte):
+    """Énoncé écrit à la main : les formules des anciens exercices passent entre $…$, comme sur les cartes."""
+    return re.sub(r"\\\((.+?)\\\)|\$\$(.+?)\$\$", lambda m: f"${m[1] or m[2]}$", texte or "", flags=re.S)
+
+
+app.add_template_global(photo_url, "photo")
 
 
 @app.route("/dashboard")
@@ -365,16 +329,9 @@ def dashboard():
     sid = g.eleve.id
     lignes = cartes_et_etats(sid)
     return render_template("dashboard.html", cards_due=len(a_revoir(lignes)), nb_cartes=len(lignes),
-                           prochaine=dans_combien(prochaine_revision(lignes)), exercises_todo=exercice_a_rendre(sid)[1],
+                           prochaine=revisions.quand(prochaine_revision(lignes)), a_rendre=exercices_a_rendre(sid), exos_due=len(exercices_a_revoir(sid)),
                            lecon=lecon_a_continuer(sid, g.eleve.niveau) if g.eleve.niveau else None,
                            niveaux=NIVEAUX, heures=rappels.HEURES, serie=serie_de_jours(sid), points=total_points(sid))
-
-
-def dans_combien(date):
-    if date is None:
-        return None
-    delai = date - datetime.utcnow()
-    return format_interval(max(delai, timedelta(minutes=1)))
 
 
 @app.route("/review")
@@ -387,13 +344,16 @@ def page_de_revision(chapitre=None):
     """La prochaine carte à revoir, dans un chapitre ou dans tous."""
     lignes = [l for l in cartes_et_etats(g.eleve.id) if chapitre is None or (l[0].chapter or "") == chapitre]
     file = a_revoir(lignes)
+    exos = exercices_a_revoir(g.eleve.id) if chapitre is None else []
+    if not file and exos:  # les cartes d'abord, puis les exercices de méthode du jour
+        return redirect(url_for("seance.rappel", suivi_id=exos[0].id))
     if not file:
-        return render_template("review_done.html", chapitre=chapitre, prochaine=dans_combien(prochaine_revision(lignes)),
+        return render_template("review_done.html", chapitre=chapitre, prochaine=revisions.quand(prochaine_revision(lignes)),
                                lecon=lecon_a_continuer(g.eleve.id, g.eleve.niveau) if g.eleve.niveau else None)
     carte, etat = file[0]
     question, reponse = en_texte(carte)
-    return render_template("review_card.html", card=carte, question=question, reponse=reponse, reste=len(file),
-                           chapitre=chapitre, intervals=preview_intervals(etat), titre_lecon=titre_de_lecon(carte.lecon))
+    return render_template("review_card.html", card=carte, question=question, reponse=reponse, reste=len(file), exos=len(exos),
+                           chapitre=chapitre, intervals=revisions.apercu(etat), titre_lecon=titre_de_lecon(carte.lecon))
 
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -426,6 +386,7 @@ def correction_view(student_id):
         return None
     return {
         "submission": sub,
+        "exercice": db.session.get(Exercise, sub.exercise_id),
         "photo_link": photo_url(sub.photo_path),
         "annotation_link": photo_url(sub.annotation_path) if sub.annotation_path else None,
     }
@@ -472,7 +433,8 @@ def teacher_dashboard():
         if stats["today_count"] == 0:
             inactive.append(student.full_name)
 
-    return render_template("teacher_dashboard.html", summary=summary, inactive_students=inactive)
+    copies = ExerciseSubmission.query.filter_by(status="pending").count()
+    return render_template("teacher_dashboard.html", summary=summary, inactive_students=inactive, copies=copies)
 
 
 @app.route("/teacher/student/<int:student_id>")
@@ -485,7 +447,8 @@ def teacher_student_detail(student_id):
     late_cards = apercu(c for c, etat in cartes_et_etats(student_id) if etat is None or etat.next_review_date <= now)
 
     return render_template("teacher_student_detail.html", student=student, stats=stats, late_cards=late_cards,
-                           bilan=bilan_eleve(student_id), niveaux=NIVEAUX)
+                           bilan=bilan_eleve(student_id), niveaux=NIVEAUX, suivis=seance.lignes_suivis(student_id),
+                           a_rendre=exercices_a_rendre(student_id))
 
 
 @app.route("/teacher/student/<int:student_id>/reglages", methods=["POST"])
@@ -559,20 +522,15 @@ def teacher_submission_detail(submission_id):
     if request.method == "POST":
         action = request.form["action"]
 
+        commentaire = request.form.get("feedback_raw", "").strip()
+        note = request.form.get("grade", type=int)
         if action == "a_revoir":
-            submission.status = "a_revoir"
-            submission.feedback_text = structurer_correction(request.form["feedback_raw"])
-            submission.grade = None
-
-        elif action == "petite_erreur":
-            submission.status = "petite_erreur"
-            submission.feedback_text = structurer_correction(request.form["feedback_raw"])
-            submission.grade = int(request.form["grade"])
-
-        elif action == "reussi":
-            submission.status = "reussi"
-            submission.grade = int(request.form["grade"])
-            submission.feedback_text = None
+            submission.status, submission.grade = "a_revoir", None
+        elif action in ("note", "petite_erreur", "reussi") and note is not None and 13 <= note <= 20:
+            submission.status, submission.grade = "reussi" if note >= 17 else "petite_erreur", note
+        else:
+            abort(400, "La note va de 13 à 20. En dessous, choisis « À refaire ».")
+        submission.feedback_text = structurer_correction(commentaire) if commentaire else None
 
         save_annotation(submission, request.form.get("annotation_data", ""))
         db.session.commit()
@@ -753,7 +711,7 @@ def cards_list():
         chapitres.setdefault(carte.chapter or "", []).append(carte)
     chapitres = [(nom, apercu(cartes), sum(c.id in dues for c in cartes)) for nom, cartes in chapitres.items()]
     chapitres.sort(key=lambda c: -c[2])
-    return render_template("cards.html", chapitres=chapitres, dues=len(dues), total=len(lignes))
+    return render_template("cards.html", suivis=seance.lignes_suivis(g.eleve.id), exos_dus=len(exercices_a_revoir(g.eleve.id)), chapitres=chapitres, dues=len(dues), total=len(lignes))
 
 
 @app.route("/cards/<int:card_id>/delete", methods=["POST"])
@@ -764,14 +722,19 @@ def delete_card(card_id):
     return reponse
 
 
-def lire_carte(niveau):
+def lire_carte(niveau, carte=None):
     """Champs d'une carte envoyés par le formulaire. Une carte vide est refusée."""
     question, reponse = (request.form.get(c, "").strip() for c in ("question", "answer"))
-    if not question or not reponse:
-        abort(400, "Il manque la question ou la réponse.")
+    images = {}
+    for cote, texte in (("question", question), ("reponse", reponse)):
+        # Nouvelle image, sinon celle d'avant si on l'a gardée (carte déjà enregistrée)
+        ancienne = getattr(carte, f"image_{cote}") if carte and request.form.get(f"garder_{cote}") else None
+        images[f"image_{cote}"] = seance.image_envoyee(f"image_{cote}", "carte") or ancienne
+        if not texte and not images[f"image_{cote}"]:
+            abort(400, "Il manque la question ou la réponse.")
     chapitre = " ".join(request.form.get("chapter", "").split())[:255]
     modele = request.form.get("modele")
-    return {"question": question, "answer": reponse, "chapter": chapitre,
+    return {"question": question, "answer": reponse, "chapter": chapitre, **images,
             "modele": modele if modele in MODELES else None,
             "lecon": lecon_du_chapitre(chapitre, request.form.get("lecon"), niveau)}
 
@@ -817,11 +780,14 @@ def teacher_add_card():
     if request.method == "POST":
         if not choisis:
             abort(400, "Choisis au moins un élève.")
+        champs = lire_carte(choisis[0].niveau)
         for e in choisis:
-            db.session.add(Card(student_id=e.id, **lire_carte(e.niveau)))
+            db.session.add(Card(student_id=e.id, **champs | {"lecon": lecon_du_chapitre(champs["chapter"], request.form.get("lecon"), e.niveau)}))
         db.session.commit()
         session["dernier_chapitre"] = " ".join(request.form.get("chapter", "").split())[:255]
         flash("Carte ajoutée pour " + ", ".join(e.full_name for e in choisis) + ".")
+        if request.form.get("seance"):
+            return redirect(url_for("seance.page", eleve=[e.id for e in choisis], chapitre=request.form.get("lecon"), _anchor="ecrire"))
         return redirect(url_for("teacher_add_card", eleve=[e.id for e in choisis], lecon=request.form.get("lecon") or None))
     return page_creation([e.id for e in choisis], choisis[0].niveau if choisis else None,
                          eleves=eleves, choisis=[e.id for e in choisis])
@@ -832,7 +798,7 @@ def edit_card(card_id):
     carte = carte_autorisee(card_id)
     proprietaire = db.session.get(Student, carte.student_id)
     if request.method == "POST":
-        for nom, valeur in lire_carte(proprietaire.niveau).items():
+        for nom, valeur in lire_carte(proprietaire.niveau, carte).items():
             setattr(carte, nom, valeur)
         db.session.commit()
         return apres_modification(carte)
@@ -857,7 +823,7 @@ def review_card(card_id):
         state = StudentCardState(student_id=g.eleve.id, card_id=card_id, ease_factor=2.5, interval_days=0, repetitions=0)
         db.session.add(state)
 
-    apply_sm2(state, quality)
+    revisions.noter(state, quality)
     db.session.add(ReviewLog(student_id=g.eleve.id, card_id=card_id, quality=quality))
     enregistrer(g.eleve.id)  # réviser compte aussi pour la série de jours
     if quality == "again" and titre_de_lecon(card.lecon):
@@ -886,8 +852,7 @@ def add_exercise():
 @app.route("/exercises")
 @eleve_requis
 def review_exercises():
-    a_rendre, nombre = exercice_a_rendre(g.eleve.id)
-    return render_template("exercices.html", exercise=a_rendre, nombre=nombre, corrected=correction_view(g.eleve.id),
+    return render_template("exercices.html", a_rendre=exercices_a_rendre(g.eleve.id), corrected=correction_view(g.eleve.id),
                            entrainements=entrainements_du_niveau(g.eleve.id, g.eleve.niveau) if g.eleve.niveau else None)
 
 

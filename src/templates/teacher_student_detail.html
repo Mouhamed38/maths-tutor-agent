@@ -3,8 +3,8 @@
 {% block content %}
 <h1>{{ student.full_name }}</h1>
 
-<a class="review-btn" href="{{ url_for('generate_report', student_id=student.id) }}">Générer le rapport de la semaine</a>
-<a class="review-btn" href="{{ url_for('teacher_add_card', eleve=student.id) }}">+ Créer des cartes</a>
+<p class="teacher-card-liens"><a class="review-btn" href="{{ url_for('seance.page', eleve=student.id) }}">Commencer la séance</a>
+<a href="{{ url_for('generate_report', student_id=student.id) }}">Rapport de la semaine</a></p>
 
 <form action="{{ url_for('teacher_student_settings', student_id=student.id) }}" method="POST" class="bloc reglage">
     <label>Classe <select name="niveau" onchange="this.form.submit()"><option value="">à choisir</option>{% for code, nom in niveaux.items() %}<option value="{{ code }}" {{ 'selected' if student.niveau == code }}>{{ nom }}</option>{% endfor %}</select></label>
@@ -27,13 +27,22 @@
     </div>
 </div>
 
+{% if a_rendre %}
+<h1>Exercices à rendre</h1>
+<ul class="suivis">{% for e in a_rendre %}<li><span>{{ (e.statement or "Énoncé en image")|truncate(90)|latex_inline }}<small>{{ e.chapter or "" }}{% if e.pour_le %}, {{ e.pour_le|pour_le }}{% endif %}</small></span></li>{% endfor %}</ul>
+{% endif %}
+{% if suivis %}
+<h1>Méthodes qui reviennent</h1>
+<ul class="suivis">{% for s, titre, quand in suivis %}<li class="{{ 'rate' if s.total and s.justes < s.total }}"><span>{{ titre|latex_inline }}<small>{% if s.total %}{{ s.justes }} sur {{ s.total }} la dernière fois, revient {{ quand }}{% else %}pas encore fait, {{ quand }}{% endif %}</small></span></li>{% endfor %}</ul>
+{% endif %}
+
 <h1>Leçons et exercices</h1>
 {% if bilan.lignes %}
 <p class="stat-line">{{ bilan.terminees }} leçon(s) terminée(s) · {{ bilan.points }} points · {{ bilan.serie }} jour(s) d'affilée</p>
 {% set fragiles = bilan.lignes|selectattr("fragile")|list %}
 {% if fragiles %}<div class="alert-banner">À retravailler : {% for l in fragiles %}{{ l.fiche.titre }} ({{ l.fiche.niveau }}, {{ l.taux }} %){{ ", " if not loop.last }}{% endfor %}</div>{% endif %}
 <div class="tableau-defile"><table class="tableau-lecons">
-    <tr><th>Leçon</th><th>Avancement</th><th>Questions réussies du premier coup</th><th>Exercices MathALÉA</th></tr>
+    <tr><th>Leçon</th><th>Avancement</th><th>Questions réussies du premier coup</th><th>Exercices</th></tr>
     {% for l in bilan.lignes %}
     <tr>
         <td><a href="{{ url_for('lecons.lecon', slug=l.fiche.slug) }}">{{ l.fiche.titre }}</a> <span class="capacite-code">{{ l.fiche.niveau }}</span></td>

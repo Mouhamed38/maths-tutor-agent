@@ -437,3 +437,40 @@ select { font: inherit; color: var(--ink); background: var(--bg); border: 1px so
 .panneau-actions { display: flex; gap: 10px; margin-top: 10px; }
 body:has(.panneau-formule) .onglets { visibility: hidden; }  /* la place revient au clavier de formules */
 @media (max-width: 640px) { .rating-buttons:not(.hidden) { display: grid; grid-template-columns: 1fr 1fr; } .rating-buttons button { padding: 14px 0; } }
+[hidden] { display: none !important; }
+
+/* Images jointes aux cartes et aux énoncés */
+.carte-image { display: block; max-width: 100%; max-height: 340px; border-radius: 10px; margin: 10px 0; background: #fff; }
+.carte > summary .carte-image { max-height: 130px; }
+.image-jointe { margin-top: 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .image-jointe .carte-image { max-height: 160px; margin: 0; }
+
+/* Exercices qui reviennent, et tout ce que la séance a donné */
+.suivis { list-style: none; margin: 10px 0 18px; padding: 0; display: grid; gap: 8px; }
+.suivis li { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; }
+.suivis li > :first-child { flex: 1; min-width: 0; color: var(--ink); text-decoration: none; } .suivis small { display: block; color: var(--ink-soft); }
+.suivis em { font-style: normal; font-size: .75em; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 20px; padding: 2px 9px; margin-right: 6px; }
+.suivis .rate { border-color: var(--hard); } .suivis form { margin: 0; }
+.cadre-enonce { width: 100%; height: 220px; border: 0; border-radius: 12px; background: #fff; display: block; margin: 12px 0; }
+.rendu { margin-bottom: 18px; }
+.teacher-card-liens { display: flex; align-items: center; gap: 16px; margin: 0; }
+
+/* Séance */
+.s-choix { display: grid; gap: 14px; margin-bottom: 14px; } .pastilles label { position: relative; }
+.s-chapitre { display: flex; flex-wrap: wrap; gap: 10px 18px; } .s-chapitre label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .9em; min-width: 0; } .s-chapitre select { max-width: min(68vw, 420px); }
+.s-point { margin: 6px 0; font-size: .93em; color: var(--ink-soft); } .s-point strong { color: var(--ink); }
+.s-etapes { position: sticky; top: 0; z-index: 5; background: var(--bg); flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 10px 0; margin: 14px 0 0; } .s-etapes a { white-space: nowrap; padding: 7px 13px; border: 1px solid var(--line); border-radius: 20px; }
+.s-partie { padding: 18px 0 8px; scroll-margin-top: 50px; } .s-partie > h2 { font-family: "Space Grotesk", sans-serif; font-size: 1.25em; margin: 0 0 10px; }
+.s-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; } .reveal-btn:disabled { opacity: .45; cursor: default; }
+.s-ecrire { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin: 12px 0; scroll-margin-top: 60px; } .s-ecrire > summary { padding: 14px 18px; font-weight: 600; cursor: pointer; color: var(--accent); } .s-ecrire > .form-card { border: 0; box-shadow: none; padding-top: 4px; }
+.s-exos { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; } .s-exos li { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px 8px 4px; }
+.s-titre { flex: 1; min-width: 0; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; } .s-titre:hover { color: var(--accent); }
+.s-revenir { flex: none; } .s-revenir.actif { color: #0b0d17; background: var(--good); border-color: var(--good); }
+.s-apercu { width: min(760px, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 20px); border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); padding: 14px 16px; } .s-apercu::backdrop { background: rgba(0, 0, 0, .6); }
+.s-actions { position: sticky; bottom: -14px; background: var(--paper); padding: 10px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+input[type="date"] { font: inherit; color: var(--ink); color-scheme: dark; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; } .s-date { flex-direction: row !important; align-items: center; }
+.s-vide { color: var(--ink-soft); padding: 24px 0; }
+.reveal-btn, .review-btn { font: inherit; font-weight: 600; font-size: .95em; }
+input[type="number"] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 6em; }
+.form-card .action-btn[value] { padding: 12px 22px; border: 0; border-radius: 8px; color: #0b0d17; font: inherit; font-weight: 600; cursor: pointer; }
+.review-btn { text-align: center; } .done-message { margin-bottom: 14px; }
+@media (max-width: 640px) { .s-exos li { flex-wrap: wrap; padding: 6px 10px 12px; gap: 6px 10px; } .s-titre { flex: 1 0 100%; } .s-exos li > .secondaire { margin-left: 10px; } .s-exos .s-revenir { margin-left: 0; } }

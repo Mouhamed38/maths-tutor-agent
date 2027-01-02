@@ -9,7 +9,7 @@
        style="text-decoration:none; color:inherit;">
         <div>
             <div class="chapter-name">{{ row.student.full_name }}</div>
-            <span class="chapter-tag">{{ row.exercise.chapter }}</span>
+            {% if row.exercise.chapter %}<span class="chapter-tag">{{ row.exercise.chapter }}</span>{% endif %}
         </div>
     </a>
 {% endfor %}
